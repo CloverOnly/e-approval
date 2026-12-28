@@ -19,15 +19,21 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Component;
 
-/** 엑셀(xlsx, xls)과 CSV를 글자 표로 읽는다. 어느 열이 무엇인지는 여기서 판단하지 않는다. */
+/** 엑셀(xlsx, xls), CSV, PDF를 글자 표로 읽는다. 어느 열이 무엇인지는 여기서 판단하지 않는다. */
 @Component
 public class StatementReader {
 
     static final int MAX_ROWS = 5000;
     static final int MAX_COLUMNS = 60;
+    static final String FULL_NUMBER = "가려지지 않은 전체 카드번호가 들어 있어 저장하지 않았습니다. "
+            + "카드사에서 번호를 가린 명세서를 받거나, 끝 네 자리만 남기고 지운 뒤 올려주세요.";
 
     public List<List<String>> read(byte[] content, String extension) {
-        List<List<String>> rows = extension.equals("csv") ? readCsv(decode(content)) : readExcel(content);
+        List<List<String>> rows = switch (extension) {
+            case "csv" -> readCsv(decode(content));
+            case "pdf" -> PdfTableReader.read(content);
+            default -> readExcel(content);
+        };
         while (!rows.isEmpty() && rows.getLast().stream().allMatch(String::isBlank)) {
             rows.removeLast();
         }
@@ -138,7 +144,7 @@ public class StatementReader {
         cell.setLength(0);
     }
 
-    private void checkSize(int rows) {
+    static void checkSize(int rows) {
         if (rows > MAX_ROWS) {
             throw new BusinessException("한 번에 " + MAX_ROWS + "줄까지 올릴 수 있습니다. 파일을 나눠 올려주세요.");
         }

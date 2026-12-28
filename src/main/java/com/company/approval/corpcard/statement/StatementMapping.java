@@ -39,7 +39,9 @@ public record StatementMapping(int headerRow, Map<StatementField, Integer> colum
     private static int find(List<String> header, String word, Map<StatementField, Integer> used) {
         for (int i = 0; i < header.size(); i++) {
             String title = header.get(i).replaceAll("[\\s()\\[\\]/·]", "");
-            if (title.length() <= 20 && title.contains(word) && !used.containsValue(i)) {
+            // "이용금액(현지금액)"은 원화와 외화가 섞인 열이라 외화 금액으로 읽지 않는다
+            boolean mixed = word.equals("현지금액") && title.contains("이용금액");
+            if (title.length() <= 20 && title.contains(word) && !mixed && !used.containsValue(i)) {
                 return i;
             }
         }

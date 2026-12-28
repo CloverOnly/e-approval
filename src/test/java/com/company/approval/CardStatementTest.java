@@ -9,9 +9,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -93,6 +103,97 @@ class CardStatementTest extends CardTestSupport {
         long excel = upload(out.toByteArray(), "명세서.xlsx", null);
         send(accountant, "/accounting/statements/" + excel + "/register");
         assertEquals(12345L, transaction(transactions(excel).getFirst()).get("amount"));
+    }
+
+    @Test
+    void PDF_명세서는_표의_선으로_칸을_나눠_읽는다() throws Exception {
+        LocalDate day = LocalDate.now(ZoneId.of("Asia/Seoul")).minusDays(1);
+        String monthDay = day.format(DateTimeFormatter.ofPattern("MM.dd"));
+        String[] discounted = {monthDay, last4, "국내일시불", "아주긴이름의가맹점울산울주\n군", "81,810", "409", "81,401"};
+        byte[] pdf = statementPdf("이용대금 상세내역", List.<String[]>of(discounted,
+                new String[] {monthDay, last4, "국외일시불", "MICROSOFTSTORE", "155,000.00", "0", "159,006"},
+                new String[] {monthDay, last4, "연회비", "면제된 연회비", "10,000", "10,000", "0"}), List.<String[]>of(
+                new String[] {monthDay, last4, "국내일시불", "둘째 쪽 가게", "7,700", "0", "7,700"},
+                new String[] {"", last4, "카드소계", "소계(일시불이용분)", "0", "409", "248,107"}));
+        long id = upload(pdf, "이용대금명세서.PDF", 248_107L);
+        String preview = page(accountant, "/accounting/statements/" + id);
+        assertTrue(preview.contains("명세서 합계와 일치"));
+        assertTrue(preview.contains("연도가 없어 " + day.getYear() + "년으로 봤습니다."));
+
+        assertEquals("3건을 등록했습니다.", send(accountant, "/accounting/statements/" + id + "/register"), "둘째 쪽의 제목 줄은 오류가 되지 않는다");
+        List<Long> ids = transactions(id);
+        assertEquals(81_401L, transaction(ids.get(0)).get("amount"), "할인을 뺀 납부 금액");
+        assertEquals("아주긴이름의가맹점울산울주군", transaction(ids.get(0)).get("merchant_name"));
+        assertEquals(java.sql.Date.valueOf(day), transaction(ids.get(0)).get("used_on"));
+        assertEquals(159_006L, transaction(ids.get(1)).get("amount"), "현지금액이 아니라 원화로 청구된 금액");
+        assertNull(transaction(ids.get(1)).get("foreign_amount"));
+        assertEquals("둘째 쪽 가게", transaction(ids.get(2)).get("merchant_name"));
+    }
+
+    @Test
+    void 읽을_수_없는_PDF는_저장하지_않는다() throws Exception {
+        List<byte[]> files = List.of(pdfFile(1), "PDF가 아님".getBytes(StandardCharsets.UTF_8),
+                statementPdf("카드번호 4111-1111-1111-1111", List.<String[]>of(), List.<String[]>of()));
+        for (byte[] file : files) {
+            var response = uploadResponse(file, "a.pdf", null);
+            assertFalse(String.valueOf(response.getRedirectedUrl()).matches(".*/statements/\\d+"));
+        }
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM card_statements WHERE issuer = ?", Long.class, issuer));
+    }
+
+    /** 우리카드 명세서처럼 두 줄짜리 제목이 쪽마다 되풀이되고 칸마다 선이 있는 PDF. */
+    private byte[] statementPdf(String title, List<String[]> first, List<String[]> second) throws Exception {
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream();
+             var input = new ClassPathResource("fonts/NanumGothic-Regular.ttf").getInputStream()) {
+            PDFont font = PDType0Font.load(document, input);
+            for (List<String[]> rows : List.of(first, second)) {
+                PDPage page = new PDPage(PDRectangle.A4);
+                document.addPage(page);
+                try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                    write(content, font, title, 40, 790);
+                    String[] titles = {"이용\n일자", "이용\n카드", "매출\n구분", "이용가맹점(은행)명", "이용금액\n(현지금액)", "혜택금액", "납부하실\n금액"};
+                    for (int c = 0; c < 5; c++) {
+                        box(content, font, titles[c], c, 1, 720, 40);
+                    }
+                    box(content, font, "당월결제하실금액", 5, 2, 740, 20);
+                    box(content, font, titles[5], 5, 1, 720, 20);
+                    box(content, font, titles[6], 6, 1, 720, 20);
+                    for (int r = 0; r < rows.size(); r++) {
+                        for (int c = 0; c < 7; c++) {
+                            box(content, font, rows.get(r)[c], c, 1, 700 - r * 20, 20);
+                        }
+                    }
+                }
+            }
+            document.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private void box(PDPageContentStream content, PDFont font, String text, int column, int span, float bottom, float height) throws Exception {
+        content.addRect(30 + column * 75, bottom, 75 * span, height);
+        content.stroke();
+        String[] lines = text.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            write(content, font, lines[i], 32 + column * 75, bottom + height / 2 - 2 + (lines.length - 1) * 4 - i * 8);
+        }
+    }
+
+    private void write(PDPageContentStream content, PDFont font, String text, float x, float y) throws Exception {
+        content.beginText();
+        content.setFont(font, 5);
+        content.newLineAtOffset(x, y);
+        content.showText(text);
+        content.endText();
+    }
+
+    @Test
+    void 월_지출_정산에서_카드_명세서를_올릴_수_있다() throws Exception {
+        String url = "/admin/accounts?view=settlement";
+        String form = page(accountant, url);
+        assertTrue(form.contains("action=\"/accounting/statements\""));
+        assertTrue(form.contains("data-accountant=\"true\""));
+        assertTrue(page(admin, url).contains("회계 권한이 있는 사람만"));
     }
 
     @Test

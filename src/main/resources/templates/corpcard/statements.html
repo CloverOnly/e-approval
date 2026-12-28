@@ -12,7 +12,7 @@
       <label>카드사 <input type="text" name="issuer" required maxlength="30" list="issuers"></label>
       <datalist id="issuers"><option th:each="i : ${issuers}" th:value="${i}"></option></datalist>
       <label>명세서에 적힌 합계 <input type="text" inputmode="numeric" name="declaredTotal" maxlength="16" placeholder="나중에 써도 됩니다"></label>
-      <label class="wide">파일 (xlsx, xls, csv) <input type="file" name="file" required accept=".xlsx,.xls,.csv"></label>
+      <label class="wide">파일 (xlsx, xls, csv, pdf) <input type="file" name="file" required accept=".xlsx,.xls,.csv,.pdf"></label>
       <button class="primary" type="submit">올리고 미리보기</button>
     </form>
     <p class="sub">미리보기에서 확인하고 등록해야 카드 내역이 생깁니다. 카드번호가 가려지지 않은 파일은 받지 않습니다.</p>

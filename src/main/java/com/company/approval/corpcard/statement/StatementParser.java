@@ -6,6 +6,7 @@ import com.company.approval.corpcard.TransactionKind;
 import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +28,8 @@ public class StatementParser {
     }
 
     private static final Pattern DATE = Pattern.compile("^(\\d{4}|\\d{2})\\D{1,3}(\\d{1,2})\\D{1,3}(\\d{1,2})(?!\\d).*");
+    /** 11.02처럼 연도가 없는 날짜. 엑셀이 11.10을 11.1로 바꾼 것과 헷갈리지 않게 일은 두 자리만 받는다. */
+    private static final Pattern MONTH_DAY = Pattern.compile("^(\\d{1,2})[./-](\\d{2})$");
     private static final Pattern TOTAL_LINE = Pattern.compile("^(총?합계|소계|총계|총액)");
     private static final Pattern PLAIN_DATE = Pattern.compile("^(\\d{4})(\\d{2})(\\d{2})(?!\\d).*|^(\\d{4})(\\d{2})(\\d{2})\\d{4,6}$");
 
@@ -37,7 +40,9 @@ public class StatementParser {
         }
     }
 
-    public List<Row> parse(List<List<String>> table, StatementMapping mapping, List<CorporateCard> cards, String issuer) {
+    /** 연도가 없는 날짜는 올린 날(uploadedOn)과 가장 가까운 지난 날짜로 보고, 그렇게 봤다고 알린다. */
+    public List<Row> parse(List<List<String>> table, StatementMapping mapping, List<CorporateCard> cards, String issuer,
+                           LocalDate uploadedOn) {
         List<Row> rows = new ArrayList<>();
         Map<String, Integer> seen = new HashMap<>();
         for (int i = mapping.headerRow(); i < table.size(); i++) {
@@ -52,14 +57,16 @@ public class StatementParser {
                 continue;
             }
             try {
-                CardTransaction transaction = transaction(cells, mapping, cards, issuer);
+                CardTransaction transaction = transaction(cells, mapping, cards, issuer, uploadedOn);
                 if (transaction.getAmount() == 0) {
                     rows.add(new Row(i + 1, cells, "SKIP", "금액이 0원이라 건너뜁니다.", null));
                     continue;
                 }
                 transaction.setRowNo(i + 1);
                 transaction.setDedupeKey(dedupeKey(transaction, seen));
-                rows.add(new Row(i + 1, cells, "OK", null, transaction));
+                String message = MONTH_DAY.matcher(usedOn).matches()
+                        ? "연도가 없어 " + transaction.getUsedOn().getYear() + "년으로 봤습니다." : null;
+                rows.add(new Row(i + 1, cells, "OK", message, transaction));
             } catch (CellException e) {
                 rows.add(new Row(i + 1, cells, "ERROR", e.getMessage(), null));
             }
@@ -67,9 +74,10 @@ public class StatementParser {
         return rows;
     }
 
-    private CardTransaction transaction(List<String> cells, StatementMapping mapping, List<CorporateCard> cards, String issuer) {
+    private CardTransaction transaction(List<String> cells, StatementMapping mapping, List<CorporateCard> cards, String issuer,
+                                        LocalDate uploadedOn) {
         CardTransaction t = new CardTransaction();
-        t.setUsedOn(date(mapping.cell(cells, StatementField.USED_ON)));
+        t.setUsedOn(date(mapping.cell(cells, StatementField.USED_ON), uploadedOn));
         t.setApprovalNo(limit(mapping.cell(cells, StatementField.APPROVAL_NO), 30));
         t.setMerchantName(limit(mapping.cell(cells, StatementField.MERCHANT), 100));
         t.setBusinessNo(businessNo(mapping.cell(cells, StatementField.BUSINESS_NO)));
@@ -121,10 +129,16 @@ public class StatementParser {
         return found.getFirst();
     }
 
-    private LocalDate date(String cell) {
+    private LocalDate date(String cell, LocalDate uploadedOn) {
         Matcher matcher = DATE.matcher(cell);
         Matcher plain = PLAIN_DATE.matcher(cell);
+        Matcher monthDay = MONTH_DAY.matcher(cell);
         try {
+            if (monthDay.matches()) {
+                MonthDay day = MonthDay.of(Integer.parseInt(monthDay.group(1)), Integer.parseInt(monthDay.group(2)));
+                int year = day.atYear(uploadedOn.getYear()).isAfter(uploadedOn) ? uploadedOn.getYear() - 1 : uploadedOn.getYear();
+                return LocalDate.of(year, day.getMonth(), day.getDayOfMonth());
+            }
             if (plain.matches()) {
                 int first = plain.group(1) != null ? 1 : 4;
                 return LocalDate.of(Integer.parseInt(plain.group(first)), Integer.parseInt(plain.group(first + 1)),

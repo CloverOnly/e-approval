@@ -17,6 +17,7 @@ import com.company.approval.file.FileStorage;
 import com.company.approval.user.User;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -34,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class StatementService {
 
-    private static final Set<String> EXTENSIONS = Set.of("xlsx", "xls", "csv");
+    private static final Set<String> EXTENSIONS = Set.of("xlsx", "xls", "csv", "pdf");
 
     private final StatementMapper statementMapper;
     private final StatementReader reader;
@@ -92,7 +93,7 @@ public class StatementService {
         String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         if (file.isEmpty() || !EXTENSIONS.contains(extension)) {
-            throw new BusinessException("엑셀(xlsx, xls)이나 CSV 파일을 골라주세요.");
+            throw new BusinessException("엑셀(xlsx, xls), CSV, PDF 파일을 골라주세요.");
         }
         byte[] content = bytes(file);
         String sha256 = Hashes.sha256(content);
@@ -102,8 +103,7 @@ public class StatementService {
         }
         List<List<String>> table = reader.read(content, extension);
         if (table.stream().flatMap(List::stream).anyMatch(CardNumbers::containsFullNumber)) {
-            throw new BusinessException("가려지지 않은 전체 카드번호가 들어 있어 저장하지 않았습니다. "
-                    + "카드사에서 번호를 가린 명세서를 받거나, 끝 네 자리만 남기고 지운 뒤 올려주세요.");
+            throw new BusinessException(StatementReader.FULL_NUMBER);
         }
 
         CardStatement statement = new CardStatement();
@@ -151,7 +151,8 @@ public class StatementService {
             }
             return new Preview(statement, mapping, table, done);
         }
-        List<StatementParser.Row> rows = parser.parse(table, mapping, cardMapper.findAll(), statement.getIssuer()).stream()
+        LocalDate uploadedOn = statement.getUploadedAt().atZoneSameInstant(ZoneId.of("Asia/Seoul")).toLocalDate();
+        List<StatementParser.Row> rows = parser.parse(table, mapping, cardMapper.findAll(), statement.getIssuer(), uploadedOn).stream()
                 .map(row -> row.transaction() != null && transactionMapper.existsKey(row.transaction().getDedupeKey())
                         ? row.as("DUPLICATE", "이미 등록한 거래입니다.") : row).toList();
         return new Preview(statement, mapping, table, rows);

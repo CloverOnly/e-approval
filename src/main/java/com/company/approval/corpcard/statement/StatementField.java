@@ -15,7 +15,7 @@ public enum StatementField {
     VAT("부가세", false, "부가가치세", "부가세", "세액"),
     CURRENCY("결제 통화", false, "통화"),
     CANCEL("승인·취소 구분", false, "취소여부", "승인구분", "취소구분", "매출구분", "승인취소", "취소", "상태"),
-    AMOUNT("결제금액(원)", true, "이용금액", "승인금액", "결제금액", "사용금액", "청구금액", "거래금액", "합계금액", "금액");
+    AMOUNT("결제금액(원)", true, "납부하실금액", "이용금액", "승인금액", "결제금액", "사용금액", "청구금액", "거래금액", "합계금액", "금액");
 
     private final String label;
     private final boolean required;

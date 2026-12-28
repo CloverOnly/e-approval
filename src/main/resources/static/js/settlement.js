@@ -57,10 +57,36 @@ const columnExamples = {
   CARD: ['이용일시', '가맹점', '이용금액', '취소금액', '승인번호']
 };
 
+const importButton = importForm.querySelector('button[type=submit]');
+function showImportKind() {
+  importForm.elements.file.setCustomValidity('');
+  const kind = importForm.elements.kind.value;
+  document.querySelectorAll('#import [data-kind]').forEach(part => {
+    part.hidden = part.dataset.kind !== kind;
+    part.querySelectorAll('#import-form input').forEach(input => input.disabled = part.hidden);
+  });
+  importButton.textContent = kind === 'CARD' ? '올리고 미리보기' : '열 지정 화면 보기';
+  importButton.disabled = kind === 'CARD' && importForm.dataset.accountant !== 'true';
+}
+importForm.elements.kind.addEventListener('change', showImportKind);
+importForm.elements.file.addEventListener('change', () => {
+  // PDF는 카드 명세서만 읽는다
+  if (importForm.elements.file.files[0]?.name.toLowerCase().endsWith('.pdf')) {
+    importForm.elements.kind.value = 'CARD';
+  }
+  showImportKind();
+});
+
 importForm.addEventListener('submit', event => {
-  event.preventDefault();
   const fields = importForm.elements;
+  if (fields.kind.value === 'CARD') return;   // 서버로 보내 미리보기 화면으로 간다
+  event.preventDefault();
   const file = fields.file.files[0];
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    fields.file.setCustomValidity('PDF는 법인카드 명세서만 올릴 수 있습니다.');
+    fields.file.reportValidity();
+    return;
+  }
   document.querySelector('#selected-filename').textContent = file.name;
   mappingForm.querySelectorAll('[data-column]').forEach(select => {
     select.replaceChildren(new Option(select.required ? '열을 선택하세요' : '지정 안 함', ''));
@@ -185,3 +211,4 @@ evidenceForm.addEventListener('submit', event => {
 [receiptForm, importForm, mappingForm, evidenceForm].forEach(form => {
   form.querySelector('button[type=submit]').disabled = false;
 });
+showImportKind();
