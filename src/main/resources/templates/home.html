@@ -4,12 +4,7 @@
 <body>
 <header th:replace="~{fragments :: header('home')}"></header>
 <main class="wrap dashboard" th:with="myDocuments=${me.ceo ? '/documents/mine' : '/documents'}">
-  <div class="dashboard-heading">
-    <h1>업무 현황 대시보드</h1>
-    <nav class="actions" aria-label="문서 작성">
-      <a class="button" th:each="t : ${menuTypes}" th:href="@{/documents/{t}/new(t=${t.path})}"><svg th:replace="~{fragments :: icon('write')}"></svg><span th:text="${t.label + ' 작성'}">휴가신청서 작성</span></a>
-    </nav>
-  </div>
+  <h1>업무 현황 대시보드</h1>
 
   <th:block th:replace="~{fragments :: messages}"></th:block>
 

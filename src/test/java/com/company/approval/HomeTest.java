@@ -31,7 +31,7 @@ class HomeTest extends FlowTestSupport {
                 .andExpect(content().string(not(containsString(documentLink(draft)))))
                 .andExpect(content().string(not(containsString(documentLink(otherSubmitted)))))
                 .andExpect(content().string(containsString("href=\"/documents?status=DRAFT\"")))
-                .andExpect(content().string(containsString("href=\"/documents/leave/new\"")))
+                .andExpect(content().string(not(containsString("/new\""))))   // 문서 작성은 공통 메뉴의 목록에서 한다
                 .andExpect(content().string(not(containsString("href=\"/approvals\""))))
                 .andExpect(content().string(not(containsString("href=\"/receipts\""))))
                 .andExpect(content().string(not(containsString("href=\"/admin/accounts\""))));

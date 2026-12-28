@@ -98,10 +98,7 @@ section { margin-bottom: 34px; }
 /* 대시보드 */
 .dashboard { display: grid; align-content: start; gap: 16px; }
 .dashboard section { margin: 0; }
-.dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.dashboard-heading h1 { margin: 0; }
-.dashboard-heading .actions { margin: 0; }
-.dashboard-heading .button { display: inline-flex; align-items: center; gap: 7px; padding-inline: 14px; font-size: 14px; }
+.dashboard h1 { margin: 0; }
 .dashboard .card { padding: 18px; border-radius: 10px; }
 .dashboard-counts, .dashboard-lists { display: grid; gap: 12px; }
 .dashboard-counts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
