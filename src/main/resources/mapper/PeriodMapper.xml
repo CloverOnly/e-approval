@@ -86,13 +86,13 @@
          ORDER BY d.doc_no, x.created_at
     </select>
 
-    <!-- 출금전표의 차변은 voucher_details의 계정과목에 있다 -->
+    <!-- 출금전표의 차변과 입금전표의 대변은 voucher_details의 계정과목에 있다 -->
     <select id="findLines" resultType="com.company.approval.closing.PeriodMapper$Line">
         SELECT d.doc_no, d.written_on, x.side, x.account_name, x.description, x.amount
           FROM (SELECT l.document_id, l.side, l.line_no, l.account_name, l.description, l.amount FROM voucher_lines l
                  UNION ALL
-                SELECT v.document_id, 'DEBIT', 0, v.account_name, v.payee, p.total_amount
-                  FROM voucher_details v JOIN documents p ON p.id = v.document_id AND p.doc_type = 'PAYMENT') x
+                SELECT v.document_id, CASE p.doc_type WHEN 'PAYMENT' THEN 'DEBIT' ELSE 'CREDIT' END, 0, v.account_name, v.payee, p.total_amount
+                  FROM voucher_details v JOIN documents p ON p.id = v.document_id AND p.doc_type IN ('DEPOSIT', 'PAYMENT')) x
           JOIN documents d ON d.id = x.document_id
          WHERE x.amount IS NOT NULL
            AND x.document_id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>

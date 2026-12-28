@@ -3,7 +3,7 @@ package com.company.approval.document;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
-/** documents 테이블 한 행. 문서 5종의 공통 정보다. */
+/** documents 테이블 한 행. 문서 6종의 공통 정보다. */
 public class Document {
 
     private Long id;

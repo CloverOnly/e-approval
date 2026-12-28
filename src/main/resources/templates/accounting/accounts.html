@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:with="settlementView=${kind.path == 'accounts' and param.view != null and param.view[0] == 'settlement'}">
 <head th:replace="~{fragments :: head(${settlementView ? '월 지출 정산' : kind.label})}"></head>
-<body th:classappend="${settlementView ? 'settlement-theme' : null}">
+<body>
 <header th:replace="~{fragments :: header(${settlementView ? 'settlement' : kind.path})}"></header>
 <th:block th:if="${settlementView}">
   <main th:replace="~{accounting/settlement :: content}"></main>

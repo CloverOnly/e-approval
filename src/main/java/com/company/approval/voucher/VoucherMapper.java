@@ -4,9 +4,11 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 출금전표와 대체전표가 함께 쓴다. SQL은 resources/mapper/VoucherMapper.xml에 있다. */
+/** 입금전표, 출금전표, 대체전표가 함께 쓴다. SQL은 resources/mapper/VoucherMapper.xml에 있다. */
 @Mapper
 public interface VoucherMapper {
+
+    DepositForm findDeposit(@Param("documentId") Long documentId);
 
     PaymentForm findPayment(@Param("documentId") Long documentId);
 

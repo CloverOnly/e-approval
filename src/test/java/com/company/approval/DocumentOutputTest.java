@@ -71,7 +71,7 @@ class DocumentOutputTest extends FlowTestSupport {
 
     /** 만들어진 PDF와 그림은 build/pdf-check에 있다. 눈으로도 확인한다. */
     @Test
-    void 문서_5종이_A4_PDF로_나온다() throws Exception {
+    void 문서_6종이_A4_PDF로_나온다() throws Exception {
         mvc.perform(post("/profile/signature").with(user(staff)).with(csrf()).param("signature", signature(Color.BLUE)));
         String[] payment = {"accountName", "통신비", "payee", "예시통신 <b>&\"'",
                 "lines[0].accountName", "보통예금", "lines[0].description", "휴대폰 사용료 12월분", "lines[0].amount", "107,600"};
@@ -83,6 +83,9 @@ class DocumentOutputTest extends FlowTestSupport {
         checkPdf("trip", 2, submitTripWithPhotos(staff, 3), "출장신청서", "출장을 신청하오니");
         checkPdf("leave", 1, submit(staff, "leave", leave("ANNUAL", "2029-01-08", "2029-01-09")), "휴가신청서", "총 연차");
         checkPdf("purchase", 1, submit(staff, "purchase", purchase), "구매신청서", "575,000");
+        String[] deposit = {"accountName", "보통예금", "payer", "우리은행",
+                "lines[0].accountName", "현금", "lines[0].description", "우리은행 인출 (식대)", "lines[0].amount", "500,000"};
+        checkPdf("deposit", 2, submit(staff, "deposit", photos(3), deposit), "입금전표", "입금처", "우리은행 인출 (식대)", "500,000");
         checkPdf("payment", 2, submit(staff, "payment", photos(3), payment), "출금전표", "예시통신 <b>&\"'");
         checkPdf("transfer", 1, submit(staff, "transfer", photos(2), transfer("50,000", "50,000")), "대체전표", "차변");
     }
@@ -120,7 +123,7 @@ class DocumentOutputTest extends FlowTestSupport {
         submitTrip(staff);
         for (String path : List.of("/documents", "/documents?type=trip&status=PENDING&q=부산&from=2020-01-01&to=",
                 "/profile", "/documents/trip/new", "/documents/leave/new", "/documents/purchase/new",
-                "/documents/payment/new", "/documents/transfer/new")) {
+                "/documents/deposit/new", "/documents/payment/new", "/documents/transfer/new")) {
             mvc.perform(get(path).with(user(staff))).andExpect(status().isOk());
         }
         mvc.perform(get("/documents?q=부산").with(user(staff))).andExpect(content().string(containsString("출장신청서 · 홍길동")));
@@ -202,18 +205,18 @@ class DocumentOutputTest extends FlowTestSupport {
         mvc.perform(get("/documents").with(user(staff))).andExpect(status().isOk())
                 .andExpect(result -> {
                     String page = result.getResponse().getContentAsString();
-                    int start = page.indexOf("<summary>공통</summary>");
+                    int start = page.indexOf("<span>공통</span>");
                     assertThat(start).isPositive();
                     assertThat(page.substring(start, page.indexOf("</details>", start)))
-                            .contains("href=\"/documents/leave\"", "href=\"/documents/payment\"", "href=\"/documents/transfer\"");
+                            .contains("href=\"/documents/leave\"", "href=\"/documents/deposit\"", "href=\"/documents/payment\"", "href=\"/documents/transfer\"");
                     // 회계에는 관리자용 화면만 남으므로 직원에게는 빈 메뉴를 보여주지 않는다
-                    assertThat(page).doesNotContain("<summary>회계</summary>");
+                    assertThat(page).doesNotContain("<span>회계</span>");
                 });
     }
 
     @Test
     void 신규_버튼을_누르면_그_종류의_신청서가_열린다() throws Exception {
-        for (String type : List.of("trip", "leave", "purchase", "payment", "transfer")) {
+        for (String type : List.of("trip", "leave", "purchase", "deposit", "payment", "transfer")) {
             String form = "/documents/" + type + "/new";
             mvc.perform(get("/documents/" + type).with(user(staff)))
                     .andExpect(content().string(containsString("href=\"" + form + "\">신규</a>")));
@@ -239,7 +242,7 @@ class DocumentOutputTest extends FlowTestSupport {
     void 문서함_메뉴는_사장님과_직원에게_권한별_문서함을_보여준다() throws Exception {
         for (String path : List.of("/approvals", "/approvals/done", "/documents")) {
             mvc.perform(get(path).with(user(ceo).roles("CEO"))).andExpect(status().isOk())
-                    .andExpect(content().string(containsString("<summary>문서함</summary>")))
+                    .andExpect(content().string(containsString("<span>문서함</span>")))
                     .andExpect(content().string(containsString("href=\"" + path + "\" aria-current=\"page\"")));
         }
         mvc.perform(get("/profile").with(user(ceo).roles("CEO"))).andExpect(status().isOk())

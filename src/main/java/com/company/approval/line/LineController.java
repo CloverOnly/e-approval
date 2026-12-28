@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/admin/lines")
 public class LineController {
 
-    private static final String ONE_LINE = "/{type:trip|leave|purchase|payment|transfer}";
+    private static final String ONE_LINE = "/{type:trip|leave|purchase|deposit|payment|transfer}";
 
     private final LineService lineService;
 

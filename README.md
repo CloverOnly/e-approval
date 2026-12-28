@@ -4,7 +4,7 @@
 
 ## 지금 되는 것과 안 되는 것
 
-- 되는 것: 출장·휴가·구매신청서와 출금·대체전표 작성, 임시저장, 사진 첨부, A4 미리보기, 상신, 회수, 승인과 서명, 반려, 복사, 문서함 검색, 서명이 들어간 PDF, 계정·연차·공휴일 관리, 내 정보의 인사카드, 법인카드 명세서와 영수증, 카드 전표, 월 마감과 세무사무실 제출자료
+- 되는 것: 출장·휴가·구매신청서와 입금·출금·대체전표 작성, 임시저장, 사진 첨부, A4 미리보기, 상신, 회수, 승인과 서명, 반려, 복사, 문서함 검색, 서명이 들어간 PDF, 계정·연차·공휴일 관리, 내 정보의 인사카드, 법인카드 명세서와 영수증, 카드 전표, 월 마감과 세무사무실 제출자료
 - 아직 없는 것: 이메일 알림, 로그인 5번 실패 잠금, 법인통장 내역 정산, 백업, 외부 접속. 순서는 [docs/할일.md](docs/할일.md)에 있습니다.
 ## 처음 실행하기
 
@@ -65,7 +65,7 @@ git commit -m "시작: 전자결재 프로젝트 뼈대"
 
 1. `templates/document/form.html`, `fields-trip.html`: 입력 화면
 2. `document/DocumentFormController.java`: 요청을 받고 입력값 확인
-3. `document/DocumentService.java`: 문서 5종의 공통 규칙
+3. `document/DocumentService.java`: 문서 6종의 공통 규칙
 4. `trip/TripService.java`: 출장신청서에만 있는 내용
 5. `mapper/DocumentMapper.xml`, `TripMapper.xml`: SQL
 6. `db/migration`: 테이블

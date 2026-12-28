@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 
-/** 문서 5종의 입력값이 함께 갖는 항목. */
+/** 문서 6종의 입력값이 함께 갖는 항목. */
 public abstract class DocumentForm {
 
     @NotNull(message = "작성일을 입력해주세요.")

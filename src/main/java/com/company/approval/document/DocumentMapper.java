@@ -1,5 +1,6 @@
 package com.company.approval.document;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -9,6 +10,9 @@ import org.apache.ibatis.annotations.Param;
 public interface DocumentMapper {
 
     record StatusCount(DocumentStatus status, long total) {}
+
+    /** month는 2026-12처럼 온다. */
+    record MonthCount(String month, long total) {}
 
     void insert(Document document);
 
@@ -37,6 +41,9 @@ public interface DocumentMapper {
                           @Param("limit") int limit);
     List<StatusCount> countByStatus(@Param("s") DocumentSearch search, @Param("viewerId") Long viewerId,
                                     @Param("seesAll") boolean seesAll);
+
+    List<MonthCount> countByMonth(@Param("viewerId") Long viewerId, @Param("seesAll") boolean seesAll,
+                                  @Param("from") OffsetDateTime from);
 
     List<Document> searchReceiving(@Param("s") DocumentSearch search, @Param("limit") Integer limit);
 

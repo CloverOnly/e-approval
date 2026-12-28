@@ -11,21 +11,26 @@ import com.company.approval.receipt.ReceiptMapper;
 import com.company.approval.user.User;
 import com.company.approval.user.UserService;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 문서 5종이 함께 쓰는 흐름: 임시저장, 상신, 회수, 복사, 조회. 승인과 반려는 ApprovalService에 있다. */
+/** 문서 6종이 함께 쓰는 흐름: 임시저장, 상신, 회수, 복사, 조회. 승인과 반려는 ApprovalService에 있다. */
 @Service
 public class DocumentService {
 
     private static final int TITLE_LENGTH = 300;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final DocumentMapper documentMapper;
     private final ApprovalMapper approvalMapper;
@@ -273,6 +278,20 @@ public class DocumentService {
             counts.put(row.status(), row.total());
         }
         return counts;
+    }
+
+    public record MonthlyTotal(YearMonth month, long total) {}
+
+    /** 이번 달까지 최근 몇 달의 상신 건수. 사장님은 전체 문서, 나머지는 본인 문서를 센다. 없는 달은 0으로 채운다. */
+    public List<MonthlyTotal> monthlySubmitted(User viewer, int months) {
+        YearMonth first = YearMonth.now(SEOUL).minusMonths(months - 1L);
+        Map<String, Long> totals = new HashMap<>();
+        documentMapper.countByMonth(viewer.getId(), viewer.isCeo(),
+                        first.atDay(1).atStartOfDay(SEOUL).toOffsetDateTime())
+                .forEach(row -> totals.put(row.month(), row.total()));
+        return IntStream.range(0, months).mapToObj(first::plusMonths)
+                .map(month -> new MonthlyTotal(month, totals.getOrDefault(month.toString(), 0L)))
+                .toList();
     }
 
     /** 이 사장님이 결재할 문서. 결재라인에서 다른 사장님을 정한 문서는 나오지 않는다. */

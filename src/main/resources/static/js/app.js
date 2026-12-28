@@ -31,6 +31,16 @@ document.querySelectorAll('[data-open]').forEach(button =>
 document.querySelectorAll('[data-close]').forEach(button =>
   button.addEventListener('click', () => button.closest('dialog').close()));
 
+// 위쪽 알림과 내 계정 메뉴는 바깥을 누르거나 Esc를 누르면 닫는다
+const topbarMenus = [...document.querySelectorAll('.topbar-menu')];
+document.addEventListener('click', event =>
+  topbarMenus.forEach(menu => { if (!menu.contains(event.target)) menu.open = false; }));
+topbarMenus.forEach(menu => menu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !menu.open) return;
+  menu.open = false;
+  menu.querySelector('summary').focus();
+}));
+
 document.querySelectorAll('dialog[data-open-now]').forEach(dialog => dialog.showModal());
 // 쓰다 만 비밀번호가 닫은 창에 남지 않게 한다
 const passwordDialog = document.getElementById('password-dialog');

@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.company.approval.closing.PeriodMapper;
 import com.company.approval.closing.PeriodService;
 import com.company.approval.common.Hashes;
 import com.company.approval.corpcard.TransactionCheck;
@@ -46,6 +47,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class CardPeriodTest extends CardTestSupport {
 
     @Autowired PeriodService periodService;
+    @Autowired PeriodMapper periodMapper;
     @Autowired PlatformTransactionManager transactions;
 
     @Test
@@ -244,6 +246,29 @@ class CardPeriodTest extends CardTestSupport {
         assertFalse(java.net.URLDecoder.decode(zip().getHeader("Content-Disposition"), StandardCharsets.UTF_8).contains("마감전_"));
         String page = page(accountant, "/accounting/exports?month=" + month);
         assertTrue(page.contains("ZIP을 만든 기록") && page.contains(docNo(voucher)));
+    }
+
+    /** 입금전표는 출금전표와 반대로 상대과목이 차변, 계정과목이 대변이다. */
+    @Test
+    void 입금전표도_회계전표_목록과_분개에_차변과_대변이_맞게_나온다() throws Exception {
+        long id = save(staff, "deposit", "accountName", "보통예금", "payer", "우리은행", "lines[0].accountName", "현금",
+                "lines[0].description", "우리은행 인출 (식대)", "lines[0].amount", "500,000");
+        String edit = page(staff, "/documents/deposit/" + id + "/edit");
+        for (String value : List.of("보통예금", "우리은행", "현금", "우리은행 인출 (식대)", "500,000")) {
+            assertTrue(edit.contains("value=\"" + value + "\""), value);
+        }
+        mvc.perform(form(staff, "deposit", "submit", "id", "" + id, "version", "" + version(id), "accountName", "보통예금",
+                "payer", "우리은행", "lines[0].accountName", "현금", "lines[0].description", "우리은행 인출 (식대)", "lines[0].amount", "500,000"));
+        assertEquals("PENDING", statusOf(id));
+        assertTrue(docNo(id).startsWith("입금-2027-"), docNo(id));
+        assertTrue(page(accountant, "/accounting/vouchers?month=2027-01").contains("href=\"/documents/" + id + "\""));
+        assertEquals(List.of("DEBIT 현금 우리은행 인출 (식대) 500000", "CREDIT 보통예금 우리은행 500000"),
+                periodMapper.findLines(List.of(id)).stream()
+                        .map(l -> l.side() + " " + l.accountName() + " " + l.description() + " " + l.amount()).toList());
+
+        String refused = mvc.perform(form(staff, "deposit", "submit", "accountName", "보통예금", "lines[0].amount", "1,000"))
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(refused.contains("입금 내역의 상대과목과 금액을 모두 입력해주세요."));
     }
 
     @Test

@@ -10,6 +10,7 @@ public enum DocumentType {
     TRIP("출장신청서", "출장", "출장을"),
     LEAVE("휴가신청서", "휴가", "휴가를"),
     PURCHASE("구매신청서", "구매", "구매를"),
+    DEPOSIT("입금전표", "입금", null),
     PAYMENT("출금전표", "출금", null),
     TRANSFER("대체전표", "대체", null);
 
@@ -40,5 +41,5 @@ public enum DocumentType {
     public String getLabel() { return label; }
     public String getPrefix() { return prefix; }
     public String getObject() { return object; }
-    public boolean isVoucher() { return this == PAYMENT || this == TRANSFER; }
+    public boolean isVoucher() { return this == DEPOSIT || this == PAYMENT || this == TRANSFER; }
 }

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+  <div class="grid">
+    <label>계정과목 <b>필수</b> <input type="text" required maxlength="50" list="accounts" th:field="*{accountName}" th:errorclass="bad"></label>
+    <label>입금처 <input type="text" maxlength="100" list="vendors" th:field="*{payer}" th:errorclass="bad"></label>
+  </div>
+  <h2>입금 내역</h2>
+  <div data-lines>
+    <div class="line" th:each="line, s : *{lines}">
+      <label class="wide">상대과목 <input type="text" maxlength="50" list="counter-accounts" th:field="*{lines[__${s.index}__].accountName}" th:errorclass="bad"></label>
+      <label class="wide">적요 <input type="text" maxlength="100" th:field="*{lines[__${s.index}__].description}" th:errorclass="bad"></label>
+      <label>금액(원) <input type="text" inputmode="numeric" data-number data-sum="total" th:field="*{lines[__${s.index}__].amount}" th:errorclass="bad"></label>
+      <button type="button" data-remove-line>지우기</button>
+    </div>
+  </div>
+  <button type="button" data-add-line>한 줄 추가</button>
+  <p class="sum"><span>합계</span><span data-total="total"></span></p>
+</th:block>
+</body>
+</html>

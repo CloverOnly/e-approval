@@ -78,7 +78,7 @@
                                             min(t.used_on) AS used_on
                                        FROM card_voucher_links k JOIN card_transactions t ON t.id = k.transaction_id
                                       WHERE k.document_id = COALESCE(r.original_document_id, d.id)) l
-                 WHERE d.doc_type IN ('PAYMENT', 'TRANSFER')) v
+                 WHERE d.doc_type IN ('DEPOSIT', 'PAYMENT', 'TRANSFER')) v
          WHERE v.month_day &gt;= #{month} AND v.month_day &lt; #{month}::date + INTERVAL '1 month'
            AND NOT v.discarded AND NOT (v.kind = 'OTHER' AND v.status = 'DRAFT')
            AND NOT (v.kind = 'CARD' AND v.released AND v.status IN ('DRAFT', 'REJECTED'))

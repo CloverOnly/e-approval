@@ -40,14 +40,14 @@ class AccountTest extends FlowTestSupport {
     }
 
     @Test
-    void 계정과목은_전표_두_종류에_나오고_상대과목과_섞이지_않는다() throws Exception {
+    void 계정과목은_전표_세_종류에_나오고_상대과목과_섞이지_않는다() throws Exception {
         String name = "비용" + newEmployeeNo();
         String url = "/admin/accounts";
         post(url, name).andExpect(redirectedUrl(url));
         post(url, name).andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("error", containsString("이미 목록에 있습니다")));
         assertEquals(List.of("ACCOUNT"), kinds(name));
-        for (String type : List.of("payment", "transfer")) {
+        for (String type : List.of("deposit", "payment", "transfer")) {
             mvc.perform(get("/documents/" + type + "/new").with(user(staff))).andExpect(status().isOk())
                     .andExpect(content().string(matchesPattern(datalist("accounts", name))))
                     .andExpect(content().string(not(matchesPattern(datalist("counter-accounts", name)))));

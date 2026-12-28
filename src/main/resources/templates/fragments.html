@@ -5,31 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' - 파페리코'">파페리코</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css(brand=5)}">
   <link rel="stylesheet" th:href="@{/css/paper.css}">
   <!-- 팝업 창이면 화면을 그리기 전에 표시해 메뉴가 잠깐 보였다 사라지지 않게 한다 (app.js의 openPopup) -->
   <script>if (window.name.startsWith('popup-')) document.documentElement.classList.add('popup');</script>
   <script defer th:src="@{/js/app.js}"></script>
-  <link rel="stylesheet" th:if="${settlementView}" th:href="@{/css/settlement.css}">
+  <link rel="stylesheet" th:if="${settlementView}" th:href="@{/css/settlement.css(brand=1)}">
   <script type="module" th:if="${settlementView}" th:src="@{/js/settlement.js}"></script>
 </head>
 <body>
 
 <!-- menu에는 지금 화면의 메뉴 이름을 넣는다 -->
-<header th:fragment="header(menu)" class="app-sidebar">
-    <a class="logo" th:href="@{/}"><span class="paper-mark" aria-hidden="true"></span>파페리코</a>
-    <nav aria-label="업무 메뉴" th:if="${me}">
-      <a th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}">홈</a>
+<header th:fragment="header(menu)" class="app-header">
+  <div class="app-topbar">
+    <a class="logo" th:href="@{/}"><img th:replace="~{fragments :: brandImage}" alt="파페리코"></a>
+    <div class="topbar-tools" th:if="${me}" th:with="alertCount=${waitingCount + receivingCount + cardMissingCount}">
+      <details class="topbar-menu" name="topbar">
+        <summary th:attr="aria-label=${'할 일 ' + alertCount + '건'}"><svg th:replace="~{fragments :: icon('bell')}"></svg><span class="topbar-count" aria-hidden="true" th:if="${alertCount > 0}" th:text="${alertCount > 99 ? '99+' : alertCount}"></span></summary>
+        <div class="topbar-panel">
+          <a th:if="${receivingCount > 0}" th:href="@{/receipts}">접수할 문서 <b th:text="${receivingCount + '건'}"></b></a>
+          <a th:if="${waitingCount > 0}" th:href="@{/approvals}">결재할 문서 <b th:text="${waitingCount + '건'}"></b></a>
+          <a th:if="${cardMissingCount > 0}" th:href="@{/accounting/my(missing=true)}">영수증을 올릴 카드 내역 <b th:text="${cardMissingCount + '건'}"></b></a>
+          <p class="sub" th:if="${alertCount == 0}">지금 처리할 일이 없습니다.</p>
+        </div>
+      </details>
+      <details class="topbar-menu" name="topbar">
+        <summary aria-label="내 계정"><svg th:replace="~{fragments :: icon('user')}"></svg><span class="who" th:text="${me.name + (me.positionName == null ? '' : ' ' + me.positionName)}">이름</span></summary>
+        <div class="topbar-panel">
+          <a th:href="@{/profile}">내 정보</a>
+          <form th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="app-sidebar" th:if="${me}">
+    <nav aria-label="업무 메뉴">
+      <a th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}"><svg th:replace="~{fragments :: icon('dashboard')}"></svg>대시보드</a>
       <!-- 신청서와 전표는 모두 여기에 모은다. 가장 자주 쓰므로 늘 펼쳐 둔다 -->
       <details open>
-        <summary>공통</summary>
+        <summary th:replace="~{fragments :: menuGroup('write', '공통')}"></summary>
         <div class="sidebar-links">
           <a th:each="t : ${menuTypes}" th:href="@{/documents/{t}(t=${t.path})}"
              th:text="${t.label}" th:attr="aria-current=${menu == t.path ? 'page' : null}">휴가신청서</a>
         </div>
       </details>
       <details th:open="${menu == 'mine' or menu == 'receipt' or menu == 'wait' or menu == 'done' or menu == 'all'}">
-        <summary>문서함</summary>
+        <summary th:replace="~{fragments :: menuGroup('folder', '문서함')}"></summary>
         <div class="sidebar-links">
           <a th:href="@{${me.ceo ? '/documents/mine' : '/documents'}}" th:attr="aria-current=${menu == 'mine' ? 'page' : null}">내 문서</a>
           <a th:if="${me.receiver}" th:href="@{/receipts}" th:attr="aria-current=${menu == 'receipt' ? 'page' : null}">
@@ -41,7 +62,7 @@
         </div>
       </details>
       <details th:open="${menu == 'profile'}">
-        <summary>인사</summary>
+        <summary th:replace="~{fragments :: menuGroup('people', '인사')}"></summary>
         <div class="sidebar-links">
           <a th:href="@{/documents/leave#leave-balance}">내 연차</a>
           <a th:href="@{/profile}" th:attr="aria-current=${menu == 'profile' ? 'page' : null}">내 인사카드</a>
@@ -52,7 +73,7 @@
       <!-- 내 카드 내역은 누구나, 나머지는 회계 담당자와 관리자만 본다. 권한은 SecurityConfig에서도 막는다 -->
       <details th:with="accountingMenus=${ {'accounts','counter-accounts','vendors','settlement','my-cards','cards','transactions','evidences','vouchers','periods','exports','accounting-settings','accounting-audit'} }"
                th:open="${#arrays.contains(accountingMenus, menu)}">
-        <summary>회계관리</summary>
+        <summary th:replace="~{fragments :: menuGroup('accounting', '회계관리')}"></summary>
         <div class="sidebar-links">
           <a th:href="@{/accounting/my}" th:attr="aria-current=${menu == 'my-cards' ? 'page' : null}">내 카드 내역 <span class="sidebar-count" th:if="${cardMissingCount > 0}" th:text="${cardMissingCount}"></span></a>
           <th:block th:if="${me.admin or me.accountant}">
@@ -76,18 +97,23 @@
         </div>
       </details>
       <details th:if="${me.admin}" th:open="${menu == 'admin' or menu == 'line'}">
-        <summary>시스템 관리</summary>
+        <summary th:replace="~{fragments :: menuGroup('settings', '시스템 관리')}"></summary>
         <div class="sidebar-links">
           <a th:href="@{/admin}" th:attr="aria-current=${menu == 'admin' ? 'page' : null}">사용자·권한</a>
           <a th:href="@{/admin/lines}" th:attr="aria-current=${menu == 'line' ? 'page' : null}">결재라인</a>
         </div>
       </details>
     </nav>
-    <div class="sidebar-account" th:if="${me}">
-      <a class="who" th:href="@{/profile}" th:text="${me.name + (me.positionName == null ? '' : ' ' + me.positionName)}">이름</a>
-      <form th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
-    </div>
+  </div>
 </header>
+
+<img th:fragment="brandImage" class="app-brand" th:src="@{/css/paperiko-brand.png}" width="262" height="48" alt="파페리코">
+
+<!-- 아이콘 이름은 static/images/icons.svg의 id다 -->
+<svg th:fragment="icon(name)" class="icon" aria-hidden="true"><use th:href="@{/images/icons.svg} + '#' + ${name}"></use></svg>
+
+<!-- 메뉴 묶음의 이름 줄 -->
+<summary th:fragment="menuGroup(iconName, label)"><svg th:replace="~{fragments :: icon(${iconName})}"></svg><span th:text="${label}"></span><svg class="icon chevron" aria-hidden="true"><use th:href="@{/images/icons.svg} + '#chevron'"></use></svg></summary>
 
 <!-- 제목과 오른쪽 위 버튼 줄. buttons에는 document/buttons.html의 조각을 넣는다 -->
 <div th:fragment="titleBar(title, buttons)" class="title-bar">

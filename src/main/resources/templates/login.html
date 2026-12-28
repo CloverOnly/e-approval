@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('로그인')}"></head>
 <body class="login">
 <main>
-  <h1><span class="paper-mark" aria-hidden="true"></span>파페리코</h1>
+  <h1 class="login-brand"><img th:replace="~{fragments :: brandImage}" alt="파페리코"></h1>
   <p class="error" role="alert" th:if="${param.error}">사번이나 비밀번호가 맞지 않습니다.</p>
   <p th:if="${param.logout}">로그아웃했습니다.</p>
   <form th:action="@{/login}" method="post">

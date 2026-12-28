@@ -28,9 +28,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** 문서 5종의 본인 목록과 작성 화면. 종류는 주소의 {type}으로 구분한다. */
+/** 문서 6종의 본인 목록과 작성 화면. 종류는 주소의 {type}으로 구분한다. */
 @Controller
-@RequestMapping("/documents/{type:trip|leave|purchase|payment|transfer}")
+@RequestMapping("/documents/{type:trip|leave|purchase|deposit|payment|transfer}")
 public class DocumentFormController {
 
     private final DocumentService documentService;
