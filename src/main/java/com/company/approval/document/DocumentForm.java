@@ -32,6 +32,10 @@ public abstract class DocumentForm {
     public void addBlankLine() {
     }
 
+    /** 예전 양식으로 저장한 문서를 고치거나 복사하기 전에 지금 양식으로 바꾼다. */
+    public void prepareForEdit() {
+    }
+
     /** 저장은 되지만 작성자와 사장님이 알아야 할 내용. */
     public List<String> notices() {
         return List.of();

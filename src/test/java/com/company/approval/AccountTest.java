@@ -23,20 +23,20 @@ class AccountTest extends FlowTestSupport {
     private static final String URL = "/admin/counter-accounts";
 
     @Test
-    void 추가하고_고치고_지우면_출금전표의_추천_목록이_바뀐다() throws Exception {
+    void 추가하고_고치고_지우면_입금전표의_추천_목록이_바뀐다() throws Exception {
         String name = "예금" + newEmployeeNo();
         send("", " " + name + " ").andExpect(redirectedUrl(URL));
         mvc.perform(get(URL).with(user(admin).roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"" + name + "\"")));
-        paymentForm().andExpect(content().string(containsString(option(name))));
+        depositForm().andExpect(content().string(containsString(option(name))));
 
         String renamed = name + "-수정";
         send("/" + idOf(name), renamed).andExpect(redirectedUrl(URL));
-        paymentForm().andExpect(content().string(containsString(option(renamed))))
+        depositForm().andExpect(content().string(containsString(option(renamed))))
                 .andExpect(content().string(not(containsString(option(name)))));
 
         send("/" + idOf(renamed) + "/delete", "").andExpect(redirectedUrl(URL));
-        paymentForm().andExpect(content().string(not(containsString(option(renamed)))));
+        depositForm().andExpect(content().string(not(containsString(option(renamed)))));
     }
 
     @Test
@@ -107,8 +107,8 @@ class AccountTest extends FlowTestSupport {
         send(path, name).andExpect(redirectedUrl(URL)).andExpect(flash().attribute("error", containsString(reason)));
     }
 
-    private ResultActions paymentForm() throws Exception {
-        return mvc.perform(get("/documents/payment/new").with(user(staff))).andExpect(status().isOk())
+    private ResultActions depositForm() throws Exception {
+        return mvc.perform(get("/documents/deposit/new").with(user(staff))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("list=\"counter-accounts\"")));
     }
 

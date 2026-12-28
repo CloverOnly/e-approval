@@ -8,7 +8,7 @@ public enum AccountKind {
     ACCOUNT("계정과목", "accounts",
             "입금·출금전표의 계정과목 칸과 대체전표의 차변·대변 칸에서 고를 수 있는 목록입니다."),
     COUNTER("상대과목", "counter-accounts",
-            "입금·출금전표의 상대과목 칸에서 고를 수 있는 목록입니다. 돈이 들어오거나 나간 곳(보통예금, 현금 등)을 등록하세요.");
+            "입금전표의 상대과목 칸에서 고를 수 있는 목록입니다. 돈이 들어온 곳(보통예금, 현금 등)을 등록하세요.");
 
     private final String label;
     private final String path;   // 주소에 쓰는 이름

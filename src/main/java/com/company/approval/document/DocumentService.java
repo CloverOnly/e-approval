@@ -173,6 +173,7 @@ public class DocumentService {
         Document source = lockOwn(writer, id);
         details.get(source.getDocType()).checkBeforeCopy(id);
         DocumentForm form = details.get(source.getDocType()).load(id);
+        form.prepareForEdit();
         form.setWrittenOn(LocalDate.now());
         Document copy = write(writer, source.getDocType(), null, form, List.of());
         attachmentService.copy(id, copy.getId());
@@ -208,6 +209,7 @@ public class DocumentService {
         if (!document.isEditable()) {
             throw new BusinessException(document.getStatus().getLabel() + " 상태인 문서는 고칠 수 없습니다.");
         }
+        view.form().prepareForEdit();
         view.form().setVersion(document.getVersion());
         return view;
     }

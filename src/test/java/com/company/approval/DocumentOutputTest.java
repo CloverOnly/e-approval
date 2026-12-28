@@ -73,8 +73,7 @@ class DocumentOutputTest extends FlowTestSupport {
     @Test
     void 문서_6종이_A4_PDF로_나온다() throws Exception {
         mvc.perform(post("/profile/signature").with(user(staff)).with(csrf()).param("signature", signature(Color.BLUE)));
-        String[] payment = {"accountName", "통신비", "payee", "예시통신 <b>&\"'",
-                "lines[0].accountName", "보통예금", "lines[0].description", "휴대폰 사용료 12월분", "lines[0].amount", "107,600"};
+        String[] payment = {"lines[0].accountName", "통신비", "lines[0].description", "예시통신 <b>&\"'", "lines[0].amount", "107,600"};
         String[] purchase = {"shop", "예시컴퓨터", "dueDate", "2027-01-30", "reason", "기존 모니터 고장으로 교체, 소모품 보충",
                 "memo", "금액은 부가세 포함", "items[0].itemName", "모니터", "items[0].spec", "27인치", "items[0].quantity", "2",
                 "items[0].unitPrice", "250,000", "items[1].itemName", "복사용지", "items[1].spec", "A4 80g 박스",
@@ -86,7 +85,7 @@ class DocumentOutputTest extends FlowTestSupport {
         String[] deposit = {"accountName", "보통예금", "payer", "우리은행",
                 "lines[0].accountName", "현금", "lines[0].description", "우리은행 인출 (식대)", "lines[0].amount", "500,000"};
         checkPdf("deposit", 2, submit(staff, "deposit", photos(3), deposit), "입금전표", "입금처", "우리은행 인출 (식대)", "500,000");
-        checkPdf("payment", 2, submit(staff, "payment", photos(3), payment), "출금전표", "예시통신 <b>&\"'");
+        checkPdf("payment", 2, submit(staff, "payment", photos(3), payment), "출금전표", "계정과목", "통신비", "예시통신 <b>&\"'", "107,600");
         checkPdf("transfer", 1, submit(staff, "transfer", photos(2), transfer("50,000", "50,000")), "대체전표", "차변");
     }
 

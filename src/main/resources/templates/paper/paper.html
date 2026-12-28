@@ -93,13 +93,14 @@
   </th:block>
 
   <th:block th:case="'payment'">
-    <table>
+    <!-- 예전 양식으로 결재받은 전표는 그때 모습 그대로 보여준다 -->
+    <table th:if="${f.oldFormat}">
       <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
       <tr><th>계정과목</th><td th:text="${f.accountName}"></td><th>지급처</th><td th:text="${f.payee}"></td></tr>
     </table>
     <table>
       <colgroup><col style="width:22%"/><col style="width:56%"/><col style="width:22%"/></colgroup>
-      <tr><th>상대과목</th><th>적요</th><th>금액(원)</th></tr>
+      <tr><th th:text="${f.oldFormat ? '상대과목' : '계정과목'}">계정과목</th><th>적요</th><th>금액(원)</th></tr>
       <tr th:each="line : ${fmt.pad(f.lines, 5)}"><td th:text="${line == null ? fmt.blank() : line?.accountName}"></td><td th:text="${line?.description}"></td><td class="n" th:text="${fmt.won(line?.amount)}"></td></tr>
       <tr><th colspan="2">합계</th><td class="n"><b th:text="${fmt.won(f.total)}"></b></td></tr>
     </table>

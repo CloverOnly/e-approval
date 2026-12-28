@@ -43,7 +43,7 @@ class VendorTest extends FlowTestSupport {
         String no = newBusinessNo();
         String name = "예시상사" + no;
         post("", "name", " " + name + " ", "bankName", "예시은행", "accountNo", no).andExpect(redirectedUrl(URL));
-        for (String type : new String[] {"payment", "purchase"}) {
+        for (String type : new String[] {"deposit", "purchase"}) {
             documentForm(type).andExpect(content().string(containsString("list=\"vendors\"")))
                     .andExpect(content().string(containsString(option(name))))
                     .andExpect(content().string(not(containsString("예시은행"))));
@@ -51,11 +51,11 @@ class VendorTest extends FlowTestSupport {
 
         String path = "/" + idOf(name);
         post(path, "name", name + "-수정").andExpect(redirectedUrl(URL));
-        documentForm("payment").andExpect(content().string(containsString(option(name + "-수정"))))
+        documentForm("deposit").andExpect(content().string(containsString(option(name + "-수정"))))
                 .andExpect(content().string(not(containsString(option(name)))));
 
         post(path + "/delete").andExpect(redirectedUrl(URL));
-        documentForm("payment").andExpect(content().string(not(containsString(option(name + "-수정")))));
+        documentForm("deposit").andExpect(content().string(not(containsString(option(name + "-수정")))));
         open(path).andExpect(redirectedUrl(URL)).andExpect(flash().attribute("error", containsString("이미 지워진")));
         refused(path, "이미 지워진", "name", name);
     }

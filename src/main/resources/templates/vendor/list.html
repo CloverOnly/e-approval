@@ -10,7 +10,7 @@
       <div class="title-buttons"><a class="button primary" th:href="@{/admin/vendors/new}">거래처 등록</a></div>
     </div>
     <th:block th:replace="~{fragments :: messages}"></th:block>
-    <p class="sub">입금전표의 입금처 칸, 출금전표의 지급처 칸, 구매신청서의 구매처 칸에서 고를 수 있는 목록입니다. 여기서 고치거나 지워도 이미 쓴 문서는 바뀌지 않습니다.</p>
+    <p class="sub">입금전표의 입금처 칸, 구매신청서의 구매처 칸에서 고를 수 있는 목록입니다. 여기서 고치거나 지워도 이미 쓴 문서는 바뀌지 않습니다.</p>
 
     <form class="search" method="get" th:action="@{/admin/vendors}">
       <label class="wide">이름 또는 사업자등록번호 <input type="search" name="q" maxlength="100" th:value="${q}"></label>

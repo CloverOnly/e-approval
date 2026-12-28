@@ -271,6 +271,49 @@ class CardPeriodTest extends CardTestSupport {
         assertTrue(refused.contains("입금 내역의 상대과목과 금액을 모두 입력해주세요."));
     }
 
+    /** 내역의 계정과목이 차변이고, 대변은 회계 설정의 예금 계정이다. */
+    @Test
+    void 출금전표는_내역의_계정과목이_차변이고_대변은_예금_계정이다() throws Exception {
+        String form = page(staff, "/documents/payment/new");
+        assertFalse(form.contains("지급처") || form.contains("상대과목") || form.contains("name=\"accountName\""));
+
+        long id = submit(staff, "payment", "lines[0].accountName", "통신비", "lines[0].description", "휴대폰", "lines[0].amount", "100,000",
+                "lines[1].accountName", "소모품비", "lines[1].description", "복사용지", "lines[1].amount", "7,600");
+        String view = page(staff, "/documents/" + id);
+        assertTrue(view.contains("통신비") && view.contains("소모품비"));
+        assertFalse(view.contains("지급처") || view.contains("<th>상대과목</th>"));
+        assertEquals(List.of("DEBIT 통신비 휴대폰 100000", "DEBIT 소모품비 복사용지 7600", "CREDIT 보통예금 null 107600"), journal(id));
+
+        String refused = mvc.perform(form(staff, "payment", "submit", "lines[0].amount", "1,000"))
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(refused.contains("출금 내역의 계정과목과 금액을 모두 입력해주세요."));
+        page(staff, "/documents/payment/" + save(staff, "payment") + "/edit");   // 모두 빈칸인 임시저장도 열린다
+    }
+
+    @Test
+    void 예전_양식의_출금전표는_그대로_보이고_고치거나_복사하면_새_양식이_된다() throws Exception {
+        long id = submit(staff, "payment", "lines[0].accountName", "보통예금", "lines[0].description", "휴대폰", "lines[0].amount", "100,000");
+        jdbc.update("UPDATE voucher_details SET account_name = '통신비', payee = '예시통신' WHERE document_id = ?", id);
+        jdbc.update("UPDATE voucher_lines SET side = 'CREDIT' WHERE document_id = ?", id);
+        List<String> old = List.of("DEBIT 통신비 예시통신 100000", "CREDIT 보통예금 휴대폰 100000");
+        assertEquals(old, journal(id));
+        String view = page(staff, "/documents/" + id);
+        for (String text : List.of("지급처", "예시통신", "상대과목", "보통예금", "통신비")) {
+            assertTrue(view.contains(text), text);
+        }
+
+        mvc.perform(post("/documents/" + id + "/copy").with(user(staff)).with(csrf()));
+        long copy = jdbc.queryForObject("SELECT max(d.id) FROM documents d JOIN users u ON u.id = d.writer_id WHERE u.login_id = ?", Long.class, staff);
+        assertTrue(copy > id);
+        assertEquals(List.of("DEBIT 통신비 휴대폰 100000", "CREDIT 보통예금 null 100000"), journal(copy));
+        assertEquals(old, journal(id));
+
+        jdbc.update("UPDATE documents SET status = 'DRAFT' WHERE id = ?", id);
+        String edit = page(staff, "/documents/payment/" + id + "/edit");
+        assertTrue(edit.contains("value=\"통신비\"") && edit.contains("value=\"휴대폰\""));
+        assertFalse(edit.contains("지급처") || edit.contains("예시통신"));
+    }
+
     @Test
     void 자료가_없는_달도_오류_없이_열린다() throws Exception {
         page(accountant, "/accounting/periods?month=" + month);
@@ -282,6 +325,11 @@ class CardPeriodTest extends CardTestSupport {
     }
 
     // ---------- 도우미 ----------
+
+    private List<String> journal(long id) {
+        return periodMapper.findLines(List.of(id)).stream()
+                .map(l -> l.side() + " " + l.accountName() + " " + l.description() + " " + l.amount()).toList();
+    }
 
     /** 영수증, 검토, 전표, 결재까지 모두 끝낸다. */
     private long finish(long id) throws Exception {
