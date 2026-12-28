@@ -42,5 +42,6 @@ logging:
     com.company.approval.vendor: info   # 거래처 계좌번호와 연락처가 로그에 남지 않게 한다
     com.company.approval.corpcard: info   # 카드 이용내역이 로그에 남지 않게 한다
     com.company.approval.evidence: info
+    com.company.approval.settlement: info
     com.company.approval.closing: info
     com.company.approval.audit: info

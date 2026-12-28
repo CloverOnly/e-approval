@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.settlement.SettlementMapper">
+
+    <select id="findTransactions" resultType="com.company.approval.settlement.SettlementMapper$Transaction">
+        SELECT t.id, t.used_on, t.merchant_name, c.issuer || ' ' || c.card_name || ' (' || c.last4 || ')' AS card_label,
+               t.user_id, u.name AS user_name, t.amount,
+               t.amount + COALESCE((SELECT sum(x.amount) FROM card_transactions x WHERE x.original_id = t.id), 0) AS net_amount,
+               t.kind = 'APPROVAL' AS approval,
+               (SELECT count(*) FROM evidences e WHERE e.transaction_id = t.id AND e.removed_at IS NULL) AS receipt_count,
+               d.id AS transfer_id, COALESCE(d.doc_no, '작성 중') AS transfer_no
+          FROM card_transactions t
+          JOIN corporate_cards c ON c.id = t.card_id
+          LEFT JOIN users u ON u.id = t.user_id
+          LEFT JOIN card_voucher_links l ON l.transaction_id = t.id AND l.released_at IS NULL
+          LEFT JOIN documents d ON d.id = l.document_id
+         ORDER BY t.used_on DESC, t.id DESC
+    </select>
+
+    <!-- 작성 중이거나 반려된 전표는 아직 없는 것으로 본다. 예전 양식은 내역이 대변이라 차변·대변을 가리지 않는다 -->
+    <select id="findPaymentLines" resultType="com.company.approval.settlement.SettlementMapper$VoucherLine">
+        SELECT d.id AS document_id, d.doc_no, d.written_on, d.status, v.line_no, v.description, v.amount
+          FROM documents d
+          JOIN voucher_lines v ON v.document_id = d.id
+         WHERE d.doc_type = 'PAYMENT' AND d.status IN ('RECEIVING', 'PENDING', 'APPROVED') AND v.amount &gt; 0
+         ORDER BY d.id, v.line_no
+    </select>
+
+    <select id="findCardUsers" resultType="com.company.approval.settlement.SettlementMapper$CardUser">
+        SELECT u.id, u.name FROM users u
+         WHERE EXISTS (SELECT 1 FROM corporate_card_holders h WHERE h.user_id = u.id)
+         ORDER BY u.name, u.id
+    </select>
+</mapper>

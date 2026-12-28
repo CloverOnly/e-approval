@@ -1,5 +1,5 @@
 .settlement { width: 100%; max-width: 1320px; margin-inline: auto; }
-.settlement-heading, .settlement-list-heading, .settlement-dialog-heading {
+.settlement-heading, .settlement-list-heading {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
 }
 .settlement-heading { flex-wrap: nowrap; }
@@ -14,7 +14,6 @@
   border-bottom: 1px solid var(--line);
 }
 .settlement-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.settlement-month { min-width: 170px; padding-bottom: 8px; }
 .settlement-nav button { padding-inline: 14px; border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; background: transparent; }
 .settlement-nav button:hover { background: var(--soft); }
 .settlement-nav [aria-current=page] { border-bottom-color: var(--button); color: var(--brand-ink); font-weight: 750; }
@@ -29,10 +28,10 @@
 .settlement-totals strong, .amount-cell, .settlement-evidence strong, #receipt-total { font-variant-numeric: tabular-nums; }
 
 .settlement-list-heading { margin-bottom: 14px; }
-.settlement-list h2, .settlement-form h2, .settlement-dialog h2 { margin: 0; }
+.settlement-list h2, .settlement-form h2 { margin: 0; }
 .settlement-list h2 small { margin-inline-start: 5px; color: var(--sub); font-size: 13px; font-weight: 500; }
-.settlement-filters { display: flex; flex-wrap: wrap; gap: 10px; }
-.settlement-filters select { min-width: 126px; }
+.settlement .search { margin-top: 18px; }
+.settlement-table .sub { display: block; }
 .settlement-table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 .settlement-table { width: 100%; min-width: 655px; border-collapse: collapse; text-align: left; }
 .settlement-table thead { color: var(--sub); background: var(--soft); font-size: 14px; }
@@ -57,26 +56,13 @@
 .settlement-evidence li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .settlement-evidence li > div { display: grid; gap: 3px; }
 
-.settlement-dialog { width: min(560px, calc(100% - 28px)); max-height: 86dvh; padding: 22px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); }
-.settlement-dialog::backdrop { background: #0f1a28b3; }
-.settlement-dialog-heading { align-items: flex-start; margin-bottom: 16px; }
-.settlement-dialog-heading p { margin: 4px 0 0; }
-.settlement-dialog h3 { margin: 0; }
-.settlement-dialog .settlement-inline-note { margin-bottom: 14px; }
-#candidate-panel { margin-bottom: 16px; }
-.settlement-candidate { display: flex; align-items: flex-start; gap: 10px; padding: 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; }
-.settlement-candidate input { flex: 0 0 18px; width: 18px; min-height: 18px; }
-.settlement-candidate span { display: grid; }
-
 @media (max-width: 780px) {
   .settlement-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .settlement-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 460px) {
-  .settlement-month { order: -1; padding-bottom: 0; }
   .settlement-totals > div { padding: 12px; }
   .settlement-nav button { padding-inline: 8px; font-size: 14px; }
-  .settlement-filters select { min-width: 0; }
   .settlement-form .grid { grid-template-columns: minmax(0, 1fr); }
 }
