@@ -8,13 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import com.company.approval.document.DocumentService;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class HomeTest extends FlowTestSupport {
@@ -31,7 +27,7 @@ class HomeTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("draftCount", 1L))
                 .andExpect(model().attribute("rejectedCount", 0L))
-                .andExpect(content().string(containsString(documentLink(submitted))))
+                .andExpect(content().string(not(containsString(documentLink(submitted)))))   // 최근 문서 목록은 숨겨 두었다
                 .andExpect(content().string(not(containsString(documentLink(draft)))))
                 .andExpect(content().string(not(containsString(documentLink(otherSubmitted)))))
                 .andExpect(content().string(containsString("href=\"/documents?status=DRAFT\"")))
@@ -60,12 +56,20 @@ class HomeTest extends FlowTestSupport {
         mvc.perform(get("/").with(user(ceo)))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("draftCount", 1L))
-                .andExpect(content().string(containsString(documentLink(assigned))))
-                .andExpect(content().string(not(containsString(documentLink(assignedElsewhere)))))
-                .andExpect(content().string(containsString("href=\"/receipts?id=" + receiving + "\"")))
+                .andExpect(content().string(containsString("href=\"/approvals\"")))
+                .andExpect(content().string(containsString("href=\"/receipts\"")))
+                .andExpect(content().string(not(containsString("최근 접수 대기"))))
+                .andExpect(content().string(not(containsString("최근 결재 요청"))))
+                .andExpect(content().string(not(containsString("내 문서 최근 결재 현황"))))
                 .andExpect(content().string(containsString("href=\"/admin/accounts\"")))
                 .andExpect(content().string(containsString("href=\"/documents/mine?status=DRAFT\"")));
 
+        // 결재함에는 본인에게 배정된 문서만, 접수함에는 접수할 문서가 나온다
+        mvc.perform(get("/approvals").with(user(ceo))).andExpect(status().isOk())
+                .andExpect(content().string(containsString(documentLink(assigned))))
+                .andExpect(content().string(not(containsString(documentLink(assignedElsewhere)))));
+        mvc.perform(get("/receipts").with(user(ceo))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("/receipts?id=" + receiving)));
         mvc.perform(get("/documents/mine").with(user(ceo)).param("status", "DRAFT"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("totalCount", 1L))
@@ -77,27 +81,19 @@ class HomeTest extends FlowTestSupport {
     }
 
     @Test
-    void 월별_상신_건수는_본인_문서를_한국_시간의_달로_센다() throws Exception {
+    void 이번_달_상신_건수는_본인_문서를_한국_시간의_달로_센다() throws Exception {
         YearMonth thisMonth = YearMonth.now(SEOUL);
         long current = submitTrip(staff);
         long previous = submitTrip(staff);
-        long tooOld = submitTrip(staff);
         save(staff, "trip", trip());
         submitTrip(other);
         // 이번 달 1일 0시(한국)는 UTC로 지난달이다. 이번 달로 세야 한다
         submittedAt(current, thisMonth.atDay(1).atStartOfDay(SEOUL));
         submittedAt(previous, thisMonth.atDay(1).atStartOfDay(SEOUL).minusSeconds(1));
-        submittedAt(tooOld, thisMonth.minusMonths(11).atDay(1).atStartOfDay(SEOUL).minusSeconds(1));
 
-        var values = mvc.perform(get("/").with(user(staff))).andExpect(status().isOk())
+        mvc.perform(get("/").with(user(staff))).andExpect(status().isOk())
                 .andExpect(model().attribute("thisMonthCount", 1L))
-                .andExpect(model().attribute("progressCount", 3L))
-                .andReturn().getModelAndView().getModel();
-        List<?> monthly = (List<?>) values.get("monthly");
-        assertEquals(12, monthly.size());
-        assertEquals(new DocumentService.MonthlyTotal(thisMonth, 1), monthly.get(11));
-        assertEquals(new DocumentService.MonthlyTotal(thisMonth.minusMonths(1), 1), monthly.get(10));
-        assertEquals(new DocumentService.MonthlyTotal(thisMonth.minusMonths(11), 0), monthly.get(0));
+                .andExpect(model().attribute("progressCount", 2L));
     }
 
     private void submittedAt(long id, ZonedDateTime time) {

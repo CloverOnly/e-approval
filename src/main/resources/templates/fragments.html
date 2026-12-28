@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' - 파페리코'">파페리코</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" th:href="@{/css/app.css(brand=5)}">
+  <link rel="stylesheet" th:href="@{/css/app.css(brand=6)}">
   <link rel="stylesheet" th:href="@{/css/paper.css}">
   <!-- 팝업 창이면 화면을 그리기 전에 표시해 메뉴가 잠깐 보였다 사라지지 않게 한다 (app.js의 openPopup) -->
   <script>if (window.name.startsWith('popup-')) document.documentElement.classList.add('popup');</script>
@@ -41,6 +41,7 @@
   <div class="app-sidebar" th:if="${me}">
     <nav aria-label="업무 메뉴">
       <a th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}"><svg th:replace="~{fragments :: icon('dashboard')}"></svg>대시보드</a>
+      <a th:href="@{/notices}" th:attr="aria-current=${menu == 'notice' ? 'page' : null}"><svg th:replace="~{fragments :: icon('notice')}"></svg>공지사항</a>
       <!-- 신청서와 전표는 모두 여기에 모은다. 가장 자주 쓰므로 늘 펼쳐 둔다 -->
       <details open>
         <summary th:replace="~{fragments :: menuGroup('write', '공통')}"></summary>

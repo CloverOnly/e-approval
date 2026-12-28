@@ -11,6 +11,8 @@
     </nav>
   </div>
 
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+
   <nav class="dashboard-counts" aria-label="문서 현황">
     <a th:if="${me.receiver}" th:href="@{/receipts}"><span>접수 대기</span><strong th:text="${receivingCount + '건'}">0건</strong><svg th:replace="~{fragments :: icon('inbox')}"></svg></a>
     <a th:if="${me.ceo}" th:href="@{/approvals}"><span>결재 대기</span><strong th:text="${waitingCount + '건'}">0건</strong><svg th:replace="~{fragments :: icon('stamp')}"></svg></a>
@@ -23,21 +25,14 @@
       <span class="hot" th:if="${cardRequestCount > 0}" th:text="${'제출 요청 ' + cardRequestCount + '건'}"></span></a>
   </nav>
 
-  <section class="card" aria-labelledby="monthly-title">
-    <div class="dashboard-section-title"><h2 id="monthly-title">월별 상신 현황</h2><span class="sub" th:text="${(me.ceo ? '전체 문서' : '내 문서') + ' · 최근 12개월 · 단위: 건'}"></span></div>
-    <ol class="bar-chart">
-      <li th:each="m, row : ${monthly}">
-        <div class="bar-plot">
-          <span class="bar-value" th:classappend="${m.total == 0 ? 'zero' : null}" th:text="${m.total}">0</span>
-          <span class="bar" th:style="${'--share: ' + (m.total * 100 / monthlyMax)}"></span>
-        </div>
-        <!-- 해가 바뀌는 곳을 알 수 있게 첫 달과 1월에는 연도를 붙인다 -->
-        <span class="bar-month"><th:block th:text="${m.month.monthValue + '월'}"></th:block><br><small th:text="${row.first or m.month.monthValue == 1 ? m.month.year : ''}"></small></span>
-      </li>
-    </ol>
+  <section class="card" aria-labelledby="notice-title">
+    <div class="dashboard-section-title"><h2 id="notice-title">공지사항</h2>
+      <div class="title-buttons"><a class="button" th:href="@{/notices}">전체 보기</a><a class="button primary" th:if="${me.noticeWriter}" th:href="@{/notices/new}">공지 작성</a></div></div>
+    <ul th:replace="~{notice/list :: rows(${notices})}"></ul>
   </section>
 
-  <div class="dashboard-lists">
+  <!-- 지금은 숨겨 둔다 (HomeController의 SHOW_RECENT_DOCUMENTS) -->
+  <div class="dashboard-lists" th:if="${showRecentDocuments}">
     <section class="card" th:if="${me.receiver}" aria-labelledby="recent-receiving">
       <div class="dashboard-section-title"><h2 id="recent-receiving">최근 접수 대기</h2><a th:href="@{/receipts}">접수함</a></div>
       <ul th:replace="~{fragments :: documentRows(${recentReceiving}, '접수할 문서가 없습니다.', true)}"></ul>

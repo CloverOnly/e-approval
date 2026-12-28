@@ -3,6 +3,7 @@ package com.company.approval.common;
 import com.company.approval.corpcard.TransactionService;
 import com.company.approval.document.DocumentService;
 import com.company.approval.document.DocumentStatus;
+import com.company.approval.notice.NoticeService;
 import com.company.approval.user.User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,13 +14,18 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class HomeController {
 
     private static final int RECENT_LIMIT = 5;
-    private static final int CHART_MONTHS = 12;
+    private static final int NOTICE_LIMIT = 10;
+    /** 최근 접수 대기, 최근 결재 요청, 내 문서 최근 결재 현황을 숨긴다. 다시 보이게 하려면 true로 바꾼다. */
+    private static final boolean SHOW_RECENT_DOCUMENTS = false;
     private final DocumentService documentService;
     private final TransactionService transactionService;
+    private final NoticeService noticeService;
 
-    public HomeController(DocumentService documentService, TransactionService transactionService) {
+    public HomeController(DocumentService documentService, TransactionService transactionService,
+                          NoticeService noticeService) {
         this.documentService = documentService;
         this.transactionService = transactionService;
+        this.noticeService = noticeService;
     }
 
     @GetMapping("/")
@@ -29,14 +35,14 @@ public class HomeController {
         model.addAttribute("rejectedCount", counts.getOrDefault(DocumentStatus.REJECTED, 0L));
         model.addAttribute("progressCount", counts.getOrDefault(DocumentStatus.RECEIVING, 0L)
                 + counts.getOrDefault(DocumentStatus.PENDING, 0L));
-        var monthly = documentService.monthlySubmitted(me, CHART_MONTHS);
-        model.addAttribute("monthly", monthly);
-        model.addAttribute("thisMonthCount", monthly.getLast().total());
-        // 가장 긴 막대의 기준. 문서가 하나도 없을 때 0으로 나누지 않게 1부터 시작한다
-        model.addAttribute("monthlyMax", monthly.stream().mapToLong(m -> m.total()).reduce(1, Math::max));
-        model.addAttribute("recentSubmitted", documentService.recentSubmitted(me, RECENT_LIMIT));
-        model.addAttribute("recentReceiving", documentService.recentReceiving(me, RECENT_LIMIT));
-        model.addAttribute("recentWaiting", documentService.recentWaiting(me, RECENT_LIMIT));
+        model.addAttribute("thisMonthCount", documentService.countSubmittedThisMonth(me));
+        model.addAttribute("notices", noticeService.latest(NOTICE_LIMIT));
+        model.addAttribute("showRecentDocuments", SHOW_RECENT_DOCUMENTS);
+        if (SHOW_RECENT_DOCUMENTS) {
+            model.addAttribute("recentSubmitted", documentService.recentSubmitted(me, RECENT_LIMIT));
+            model.addAttribute("recentReceiving", documentService.recentReceiving(me, RECENT_LIMIT));
+            model.addAttribute("recentWaiting", documentService.recentWaiting(me, RECENT_LIMIT));
+        }
         model.addAttribute("cardRequestCount", transactionService.countOwnRequests(me));
         return "home";
     }

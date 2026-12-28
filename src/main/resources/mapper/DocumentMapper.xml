@@ -92,14 +92,13 @@
          GROUP BY d.status
     </select>
 
-    <!-- 대시보드의 월별 차트. 한국 시간으로 상신한 달을 나눈다. 회수해서 작성 중인 문서는 세지 않는다 -->
-    <select id="countByMonth" resultType="com.company.approval.document.DocumentMapper$MonthCount">
-        SELECT to_char(d.submitted_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM') AS month, count(*) AS total
+    <!-- 회수해서 작성 중인 문서는 세지 않는다 -->
+    <select id="countSubmittedSince" resultType="long">
+        SELECT count(*)
           FROM documents d
          WHERE <include refid="visibleDocuments"/>
            AND d.status &lt;&gt; 'DRAFT'
            AND d.submitted_at &gt;= #{from}
-         GROUP BY 1
     </select>
 
     <!-- 접수함은 오래된 문서도 모두 보여주고, 홈의 미리보기만 건수를 제한한다 -->

@@ -14,7 +14,7 @@ public class BusinessExceptionHandler {
         redirect.addFlashAttribute("error", e.getMessage());
         String path = CurrentUserInterceptor.pathOf(request);
         for (String menu : new String[] {"/admin/lines", "/admin/accounts", "/admin/counter-accounts",
-                "/admin/vendors", "/admin", "/profile", "/approvals", "/receipts", "/accounting/my", "/accounting/cards",
+                "/admin/vendors", "/admin", "/profile", "/notices", "/approvals", "/receipts", "/accounting/my", "/accounting/cards",
                 "/accounting/transactions", "/accounting/statements", "/accounting/evidences", "/accounting/vouchers",
                 "/accounting/periods", "/accounting/exports", "/accounting/settings"}) {
             if (path.startsWith(menu)) {

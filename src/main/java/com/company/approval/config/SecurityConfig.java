@@ -4,6 +4,7 @@ import com.company.approval.user.UserService;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
@@ -28,6 +29,9 @@ public class SecurityConfig {
                 .requestMatchers("/admin/accounts/**", "/admin/counter-accounts/**", "/admin/vendors/**")
                     .access(currentRole(userService, "ADMIN", "ACCOUNTANT"))
                 .requestMatchers("/admin/**").access(currentRole(userService, "ADMIN"))
+                // 공지사항은 누구나 읽고, 쓰고 고치고 지우는 것은 관리자와 사장님만 한다
+                .requestMatchers("/notices/new", "/notices/*/edit").access(currentRole(userService, "ADMIN", "CEO"))
+                .requestMatchers(HttpMethod.POST, "/notices/**").access(currentRole(userService, "ADMIN", "CEO"))
                 // 본인 카드 내역은 누구나 들어오고, 누구의 것인지는 서비스에서 확인한다
                 .requestMatchers("/accounting/my/**").authenticated()
                 .requestMatchers("/accounting/cards/**", "/accounting/audit/**").access(currentRole(userService, "ADMIN"))

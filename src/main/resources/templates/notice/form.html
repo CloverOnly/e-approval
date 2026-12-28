@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:with="title=${notice.id == null ? '공지 작성' : '공지 수정'}">
+<head th:replace="~{fragments :: head(${title})}"></head>
+<body>
+<header th:replace="~{fragments :: header('notice')}"></header>
+<main class="wrap">
+  <div class="title-bar">
+    <h1 th:text="${title}">공지 작성</h1>
+    <div class="title-buttons">
+      <a class="button" th:href="${notice.id == null} ? @{/} : @{/notices/{id}(id=${notice.id})}">취소</a>
+      <button class="primary" type="submit" form="notice-form" th:text="${notice.id == null ? '등록' : '저장'}">등록</button>
+    </div>
+  </div>
+  <section class="card stack">
+    <form id="notice-form" method="post" data-once th:object="${notice}"
+          th:action="${notice.id == null} ? @{/notices} : @{/notices/{id}(id=${notice.id})}">
+      <div class="message error" role="alert" th:if="${#fields.hasErrors('*')}">
+        <ul><li th:each="e : ${#fields.errors('*')}" th:text="${e}"></li></ul>
+      </div>
+      <label>제목 <b>필수</b> <input type="text" required maxlength="200" th:field="*{title}" th:errorclass="bad"></label>
+      <label>내용 <b>필수</b> <textarea required maxlength="5000" rows="14" th:field="*{content}" th:errorclass="bad"></textarea></label>
+    </form>
+  </section>
+</main>
+</body>
+</html>

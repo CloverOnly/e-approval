@@ -46,5 +46,7 @@ public class User {
     public boolean isCeo() { return roles.contains("CEO"); }
     public boolean isReceiver() { return roles.contains("RECEIVER"); }
     public boolean isAdmin() { return roles.contains("ADMIN"); }
+    /** 공지사항을 쓰고 고치고 지울 수 있는 사람. SecurityConfig의 권한과 맞춘다. */
+    public boolean isNoticeWriter() { return isAdmin() || isCeo(); }
     public boolean isAccountant() { return roles.contains("ACCOUNTANT"); }
 }

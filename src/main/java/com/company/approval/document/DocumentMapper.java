@@ -11,9 +11,6 @@ public interface DocumentMapper {
 
     record StatusCount(DocumentStatus status, long total) {}
 
-    /** month는 2026-12처럼 온다. */
-    record MonthCount(String month, long total) {}
-
     void insert(Document document);
 
     Document findById(@Param("id") Long id);
@@ -42,8 +39,8 @@ public interface DocumentMapper {
     List<StatusCount> countByStatus(@Param("s") DocumentSearch search, @Param("viewerId") Long viewerId,
                                     @Param("seesAll") boolean seesAll);
 
-    List<MonthCount> countByMonth(@Param("viewerId") Long viewerId, @Param("seesAll") boolean seesAll,
-                                  @Param("from") OffsetDateTime from);
+    long countSubmittedSince(@Param("viewerId") Long viewerId, @Param("seesAll") boolean seesAll,
+                             @Param("from") OffsetDateTime from);
 
     List<Document> searchReceiving(@Param("s") DocumentSearch search, @Param("limit") Integer limit);
 

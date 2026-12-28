@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${notice.title})}"></head>
+<body>
+<header th:replace="~{fragments :: header('notice')}"></header>
+<main class="wrap">
+  <div class="title-bar">
+    <h1>공지사항</h1>
+    <div class="title-buttons">
+      <a class="button" th:href="@{/notices}">목록으로</a>
+      <th:block th:if="${me.noticeWriter}">
+        <button class="danger" type="button" data-open="delete-dialog">지우기</button>
+        <a class="button primary" th:href="@{/notices/{id}/edit(id=${notice.id})}">고치기</a>
+      </th:block>
+    </div>
+  </div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <article class="card">
+    <h2 th:text="${notice.title}">제목</h2>
+    <p class="sub" th:text="${notice.writerName + ' · ' + fmt.minute(notice.createdAt)}"></p>
+    <div class="notice-content" th:text="${notice.content}"></div>
+  </article>
+</main>
+<dialog id="delete-dialog" aria-labelledby="delete-title" th:if="${me.noticeWriter}">
+  <form method="post" data-once th:action="@{/notices/{id}/delete(id=${notice.id})}">
+    <h2 id="delete-title">이 공지사항을 지울까요?</h2>
+    <p>지우면 되돌릴 수 없습니다.</p>
+    <div class="actions"><button class="danger" type="submit">지우기</button><button type="button" data-close>닫기</button></div>
+  </form>
+</dialog>
+</body>
+</html>
