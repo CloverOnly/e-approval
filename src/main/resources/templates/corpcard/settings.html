@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('회계 설정')}"></head>
+<body>
+<header th:replace="~{fragments :: header('accounting-settings')}"></header>
+<main class="wrap"><div class="narrow">
+  <h1>회계 설정</h1>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p class="sub">세무 기준은 프로그램이 정하지 않습니다. 세무사무실과 확인한 내용으로 정해주세요.</p>
+  <section class="card">
+    <form method="post" data-once th:action="@{/accounting/settings}"><div class="stack">
+      <label th:each="k : ${keys}"><span th:text="${k.label}"></span> <span class="sub" th:text="${k.description}"></span>
+        <input th:if="${k.number}" type="number" min="0" max="99" th:name="${k.name()}" th:value="${values.get(k)}">
+        <select th:unless="${k.number}" th:name="${k.name()}"><option value="">정하지 않음</option>
+          <option th:each="a : ${accounts}" th:value="${a.name}" th:text="${a.name}" th:selected="${a.name == values.get(k)}"></option></select></label></div>
+      <div class="actions"><button class="primary" type="submit">저장</button></div></form>
+  </section>
+  <section class="card">
+    <h2>계정과목별 부가세 기본값</h2>
+    <p class="sub">내역에 계정과목을 정할 때 부가세 공제 여부를 미리 채웁니다. 내역마다 바꿀 수 있습니다.</p>
+    <ul class="list"><li class="history-line" th:each="d : ${taxDefaults}"><b th:text="${d.key}"></b><span class="sub" th:text="${d.value.label}"></span></li>
+      <li class="empty" th:if="${taxDefaults.isEmpty()}">정한 기본값이 없습니다.</li></ul>
+    <form class="search" method="post" data-once th:action="@{/accounting/settings/tax-defaults}">
+      <label>계정과목 <select name="accountName" required><option th:each="a : ${accounts}" th:value="${a.name}" th:text="${a.name}"></option></select></label>
+      <label>기본값 <select name="vatStatus"><option th:each="s : ${vatStatuses}" th:value="${s.name()}" th:text="${s.name() == 'UNKNOWN' ? '기본값 없음' : s.label}"></option></select></label>
+      <button type="submit">저장</button></form>
+  </section>
+</div></main>
+</body>
+</html>

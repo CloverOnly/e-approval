@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('명세서 확인')}"></head>
+<body>
+<header th:replace="~{fragments :: header('transactions')}"></header>
+<main class="wrap" th:with="mapping=${preview.mapping},table=${preview.table},errors=${preview.count('ERROR')}">
+  <div class="title-bar"><h1 th:text="${statement.issuer + ' 명세서'}"></h1><div class="title-buttons">
+    <a class="button" th:href="@{/accounting/statements/{id}/file(id=${statement.id})}">원본 받기</a><a class="button" th:href="@{/accounting/statements}">목록</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p class="sub" th:text="${statement.originalName + ' · ' + statement.uploaderName + ' · ' + fmt.minute(statement.uploadedAt)}"></p>
+
+  <section class="card" th:if="${statement.preview}">
+    <h2>열 확인</h2>
+    <form method="post" data-once th:action="@{/accounting/statements/{id}/mapping(id=${statement.id})}">
+      <div class="grid four">
+        <label>제목 줄 번호 (없으면 0) <input type="number" name="headerRow" min="0" required th:max="${table.size()}" th:value="${mapping.headerRow}"></label>
+        <label th:each="f : ${fields}"><span th:text="${f.label}"></span> <b th:if="${f.required}">필수</b>
+          <select th:name="${'column_' + f.name()}" th:with="chosen=${mapping.columns.get(f)}"><option value="">없음</option>
+            <option th:each="i : ${#numbers.sequence(0, preview.columnCount() - 1)}" th:if="${preview.columnCount() > 0}" th:value="${i}" th:selected="${chosen != null and chosen == i}"
+              th:text="${(i + 1) + '열 ' + (mapping.headerRow > 0 and mapping.headerRow <= table.size() and i < table.get(mapping.headerRow - 1).size() ? table.get(mapping.headerRow - 1).get(i) : '')}"></option></select></label>
+        <label>카드번호 열이 없을 때 쓸 카드 <select name="cardId"><option value="">없음</option>
+          <option th:each="c : ${cards}" th:value="${c.id}" th:text="${c.label}" th:selected="${c.id == mapping.cardId}"></option></select></label>
+        <label>명세서에 적힌 합계 <input type="text" inputmode="numeric" name="declaredTotal" maxlength="16" th:value="${fmt.plain(statement.declaredTotal)}"></label>
+      </div>
+      <div class="actions"><button type="submit">바꾼 설정으로 다시 보기</button></div>
+    </form>
+  </section>
+
+  <dl class="totals" aria-label="등록 결과">
+    <div><dt th:text="${statement.preview ? '등록할 내역' : '등록한 내역'}"></dt><dd th:text="${preview.count('OK') + '건'}"></dd></div>
+    <div><dt>이미 있는 내역</dt><dd th:text="${preview.count('DUPLICATE') + '건'}"></dd></div>
+    <div><dt>오류</dt><dd th:classappend="${errors > 0 ? 'hot' : ''}" th:text="${errors + '건'}"></dd></div>
+    <div><dt>건너뛴 줄</dt><dd th:text="${preview.count('SKIP') + '건'}"></dd></div>
+    <div th:with="total=${statement.preview ? preview.total() : statement.importedTotal}"><dt>읽은 합계</dt><dd th:text="${fmt.money(total)}"></dd>
+      <span class="sub" th:if="${statement.declaredTotal == null}">명세서 합계를 쓰면 비교합니다</span>
+      <span th:if="${statement.declaredTotal != null and total != null}" th:classappend="${total == statement.declaredTotal ? 'sub' : 'hot'}"
+            th:text="${total == statement.declaredTotal ? '명세서 합계와 일치' : '명세서보다 ' + fmt.money(total - statement.declaredTotal)}"></span></div>
+  </dl>
+  <p th:if="${statement.skipReason != null}" th:text="${'오류 줄을 빼고 등록한 이유: ' + statement.skipReason}"></p>
+
+  <div class="bulk" th:if="${statement.preview}">
+    <form class="search" method="post" data-once th:action="@{/accounting/statements/{id}/register(id=${statement.id})}">
+      <label class="wide" th:if="${errors > 0}">오류 줄을 빼고 등록하는 이유 <input type="text" name="skipReason" maxlength="500"></label>
+      <button class="primary" type="submit" th:disabled="${preview.count('OK') == 0}" th:text="${preview.count('OK') + '건 등록'}"></button>
+      <button type="submit" formnovalidate th:formaction="@{/accounting/statements/{id}/discard(id=${statement.id})}">등록하지 않고 취소</button>
+    </form>
+  </div>
+
+  <div class="table-scroll" tabindex="0" role="region" aria-label="명세서 줄 표"><table class="table">
+    <thead><tr><th scope="col">줄</th><th scope="col">결과</th><th scope="col">사용일</th><th scope="col">가맹점</th><th scope="col">승인번호</th><th scope="col" class="number">금액</th><th scope="col">원본 내용</th></tr></thead>
+    <tbody><tr th:each="r : ${preview.rows}" th:with="t=${r.transaction}">
+      <td th:text="${r.rowNo}"></td>
+      <td><span class="status status-badge" th:attr="data-status=${r.result}" th:text="${r.result == 'OK' ? '정상' : r.result == 'DUPLICATE' ? '중복' : r.result == 'ERROR' ? '오류' : '건너뜀'}"></span> <span class="sub" th:text="${r.message}"></span></td>
+      <td class="nowrap" th:text="${t == null ? '' : fmt.shortDay(t.usedOn)}"></td><td th:text="${t?.merchantName}"></td><td th:text="${t?.approvalNo}"></td>
+      <td class="number" th:text="${t == null ? '' : fmt.money(t.amount)}"></td><td class="sub" th:text="${#strings.listJoin(r.cells, ' | ')}"></td></tr></tbody>
+  </table></div>
+
+  <section class="card" th:if="${statement.imported}">
+    <h2>등록한 뒤 고치기</h2>
+    <form class="search" method="post" data-once th:action="@{/accounting/statements/{id}/total(id=${statement.id})}">
+      <label>명세서에 적힌 합계 <input type="text" inputmode="numeric" name="declaredTotal" maxlength="16" th:value="${fmt.plain(statement.declaredTotal)}"></label><button type="submit">합계 저장</button></form>
+    <details><summary>등록 되돌리기</summary><p class="sub">아직 영수증이나 전표가 없고 고치지 않은 내역만 되돌릴 수 있습니다. 원본 파일은 남습니다.</p>
+      <form class="search" method="post" data-once th:action="@{/accounting/statements/{id}/undo(id=${statement.id})}">
+        <label class="wide">되돌리는 이유 <input type="text" name="reason" required maxlength="500"></label><button class="danger" type="submit">되돌리기</button></form></details>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('결재라인')}"></head>
+<body>
+<header th:replace="~{fragments :: header('line')}"></header>
+<main class="wrap narrow">
+  <div class="title-bar">
+    <h1>결재라인</h1>
+    <div class="title-buttons"><a class="button primary" th:unless="${#lists.isEmpty(unregistered)}" th:href="@{/admin/lines/new}">결재라인 등록</a></div>
+  </div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p class="sub" th:text="${#lists.isEmpty(unregistered)} ? '모든 신청서를 등록했습니다. 고치려면 목록에서 누르세요.' : '등록하지 않은 신청서는 접수한 뒤 사장님 누구나 승인할 수 있습니다. 고치려면 목록에서 누르세요.'"></p>
+  <p class="message error" th:unless="${hasReceiver}">접수 권한이 있는 사람이 없어, 지금은 신청서가 접수 없이 바로 사장님에게 갑니다. "관리"에서 접수할 사람에게 접수 권한을 주세요.</p>
+  <ul class="list">
+    <li th:each="line : ${lines}">
+      <a th:href="@{/admin/lines/{t}(t=${line.type.path})}">
+        <b th:text="${line.type.label}">출장신청서</b>
+        <span class="status">고치기</span>
+        <span th:text="${'사장님 승인: ' + (line.withoutApproval ? '없음 (접수하면 끝납니다)' : line.approver == null ? '정하지 않음 (사장님 누구나 승인)' : line.approver.name)}"></span>
+      </a>
+    </li>
+    <li class="empty" th:if="${#lists.isEmpty(lines)}">등록한 결재라인이 없습니다. 오른쪽 위의 "결재라인 등록"을 눌러주세요.</li>
+  </ul>
+</main>
+</body>
+</html>

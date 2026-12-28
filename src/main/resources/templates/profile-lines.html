@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 인사카드의 학력, 경력, 자격증. list에는 EmployeeCard의 목록 이름을, 나머지에는 칸 이름을 넣는다. endName이 없으면 끝난 달을 받지 않는다 -->
+<section th:fragment="lines(list, heading, titleName, detailName, startName, endName)"
+         class="personnel-section" data-line-group th:attr="aria-labelledby=${'personnel-' + list}">
+  <h3 th:id="${'personnel-' + list}" th:text="${heading}">학력</h3>
+  <div data-lines>
+    <div class="line personnel-fields" th:each="line, s : *{__${list}__}">
+      <label><span th:text="${titleName}">학교</span> <input type="text" maxlength="100" th:field="*{__${list}__[__${s.index}__].title}" th:errorclass="bad"></label>
+      <label><span th:text="${detailName}">전공·학위</span> <input type="text" maxlength="100" th:field="*{__${list}__[__${s.index}__].detail}" th:errorclass="bad"></label>
+      <label><span th:text="${startName}">입학</span> <input type="month" placeholder="2020-03" th:field="*{__${list}__[__${s.index}__].startMonth}" th:errorclass="bad"></label>
+      <label th:if="${endName != null}"><span th:text="${endName}">졸업</span> <input type="month" placeholder="2020-03" th:field="*{__${list}__[__${s.index}__].endMonth}" th:errorclass="bad"></label>
+      <button type="button" data-remove-line>지우기</button>
+    </div>
+  </div>
+  <button type="button" data-add-line>한 줄 추가</button>
+</section>
+</body>
+</html>

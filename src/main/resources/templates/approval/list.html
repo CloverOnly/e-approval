@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('결재')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${done ? 'done' : 'wait'})}"></header>
+<main class="wrap">
+  <div>
+  <h1 th:text="${done} ? '처리한 문서' : '결재할 문서'">결재할 문서</h1>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <form class="search" method="get" th:action="${done} ? @{/approvals/done} : @{/approvals}">
+    <label class="wide">찾기 <input type="search" name="q" placeholder="이름, 내용, 문서번호" th:value="${search.q}"></label>
+    <label>종류
+      <select name="type"><option value="">전체</option><option th:each="t : ${types}" th:value="${t.path}" th:text="${t.label}" th:selected="${t == search.type}"></option></select></label>
+    <button class="primary" type="submit">찾기</button>
+  </form>
+  <th:block th:replace="~{fragments :: documents(${done ? '/approvals/done' : '/approvals'}, ${done ? '처리한 문서가 없습니다.' : '결재할 문서가 없습니다.'})}"></th:block>
+  </div>
+</main>
+</body>
+</html>

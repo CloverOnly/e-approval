@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.evidence.EvidenceMapper">
+
+    <sql id="select">
+        SELECT e.id, e.owner_id, u.name AS owner_name, e.transaction_id, e.kind, e.used_on, e.approval_no, e.merchant_name,
+               e.amount, e.purpose, e.original_name, e.stored_name, e.content_type, e.size_bytes, e.sha256, e.match_type, e.created_at
+          FROM evidences e
+          JOIN users u ON u.id = e.owner_id
+         WHERE e.removed_at IS NULL
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO evidences (owner_id, transaction_id, kind, used_on, approval_no, merchant_name, amount, purpose,
+               original_name, stored_name, content_type, size_bytes, sha256, match_type)
+        VALUES (#{ownerId}, #{transactionId}, #{kind}, #{usedOn}, #{approvalNo}, #{merchantName}, #{amount}, #{purpose},
+               #{originalName}, #{storedName}, #{contentType}, #{sizeBytes}, #{sha256}, #{matchType})
+    </insert>
+
+    <select id="findById" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.id = #{id} FOR UPDATE OF e
+    </select>
+
+    <select id="findByTransaction" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.transaction_id = #{transactionId} ORDER BY e.kind = 'STATEMENT', e.id
+    </select>
+
+    <select id="findWaiting" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.transaction_id IS NULL
+        <if test="ownerId != null">AND e.owner_id = #{ownerId}</if>
+         ORDER BY e.used_on DESC, e.id DESC
+         LIMIT 300
+    </select>
+
+    <select id="findCandidates" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.transaction_id IS NULL AND e.amount = #{amount}
+           AND abs(e.used_on - #{usedOn}::date) &lt;= #{days}
+        <if test="ownerId != null">AND e.owner_id = #{ownerId}</if>
+         ORDER BY abs(e.used_on - #{usedOn}::date), e.id
+         LIMIT 20
+    </select>
+
+    <select id="findExact" resultType="com.company.approval.evidence.Evidence">
+        <include refid="select"/> AND e.transaction_id IS NULL AND e.amount = #{amount} AND e.approval_no = #{approvalNo}
+        <if test="ownerId != null">AND e.owner_id = #{ownerId}</if>
+    </select>
+
+    <select id="findExactTransactions" resultType="long">
+        SELECT t.id FROM card_transactions t
+         WHERE t.kind = 'APPROVAL' AND t.approval_no = #{approvalNo} AND t.amount = #{amount}
+           AND (t.user_id = #{ownerId} OR t.user_id IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM evidences e WHERE e.transaction_id = t.id AND e.removed_at IS NULL)
+    </select>
+
+    <update id="link">
+        UPDATE evidences SET transaction_id = #{transactionId}, match_type = #{matchType}
+         WHERE id = #{id} AND transaction_id IS NULL AND removed_at IS NULL
+    </update>
+
+    <update id="unlink">
+        UPDATE evidences SET transaction_id = NULL, match_type = NULL WHERE id = #{id}
+    </update>
+
+    <update id="remove">
+        UPDATE evidences SET removed_at = now(), removed_by = #{userId}, remove_reason = #{reason} WHERE id = #{id}
+    </update>
+
+    <select id="countByTransaction" resultType="int">
+        SELECT count(*) FROM evidences WHERE transaction_id = #{transactionId} AND removed_at IS NULL
+    </select>
+
+    <!-- 이미 보낸 요청이 있으면 내용만 새로 바꾼다 -->
+    <insert id="openRequest">
+        INSERT INTO evidence_requests (transaction_id, kind, message, requested_by)
+        VALUES (#{transactionId}, #{kind}, #{message}, #{userId})
+        ON CONFLICT (transaction_id) WHERE resolved_at IS NULL
+        DO UPDATE SET kind = EXCLUDED.kind, message = EXCLUDED.message, requested_by = EXCLUDED.requested_by, requested_at = now()
+    </insert>
+
+    <update id="resolveRequest">
+        UPDATE evidence_requests SET resolved_at = now() WHERE transaction_id = #{transactionId} AND resolved_at IS NULL
+    </update>
+</mapper>

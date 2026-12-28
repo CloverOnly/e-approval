@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('문서함')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${allDocuments ? 'all' : 'mine'})}"></header>
+<main class="wrap archive">
+  <h1 th:text="${allDocuments} ? '전체 문서' : '내 문서'">내 문서</h1>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <nav class="status-filters" aria-label="문서 상태">
+    <a th:href="@{${archivePath}(type=${search.type?.path},from=${search.from},to=${search.to},q=${search.q})}"
+       th:attr="aria-current=${search.status == null ? 'true' : null}">
+      <span>전체</span><strong th:text="${totalCount}">0</strong>
+    </a>
+    <a th:each="s : ${statuses}"
+       th:href="@{${archivePath}(status=${s.name()},type=${search.type?.path},from=${search.from},to=${search.to},q=${search.q})}"
+       th:attr="aria-current=${s == search.status ? 'true' : null}">
+      <span th:text="${s.label}">결재 대기</span><strong th:text="${statusCounts.get(s) ?: 0}">0</strong>
+    </a>
+  </nav>
+  <form class="search" method="get" th:action="@{${archivePath}}" aria-label="문서 검색">
+    <input type="hidden" name="status" th:if="${search.status != null}" th:value="${search.status.name()}">
+    <label class="wide">검색 <input type="search" name="q" placeholder="제목, 작성자, 문서번호" th:value="${search.q}"></label>
+    <label>종류
+      <select name="type"><option value="">전체</option><option th:each="t : ${types}" th:value="${t.path}" th:text="${t.label}" th:selected="${t == search.type}"></option></select></label>
+    <label>작성일부터 <input type="date" name="from" th:value="${search.from}"></label>
+    <label>까지 <input type="date" name="to" th:value="${search.to}"></label>
+    <button class="primary" type="submit">찾기</button>
+  </form>
+  <th:block th:replace="~{fragments :: documents(${archivePath}, '문서가 없습니다.')}"></th:block>
+</main>
+</body>
+</html>

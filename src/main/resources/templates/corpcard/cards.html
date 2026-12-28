@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('법인카드')}"></head>
+<body>
+<header th:replace="~{fragments :: header('cards')}"></header>
+<main class="wrap">
+  <div class="title-bar"><h1>법인카드</h1><div class="title-buttons"><a class="button primary" th:href="@{/accounting/cards/new}">카드 등록</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p class="sub">전체 카드번호와 CVC는 저장하지 않습니다.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="법인카드 표"><table class="table">
+    <thead><tr><th scope="col">카드</th><th scope="col">구분</th><th scope="col">담당 직원</th><th scope="col">발급일</th><th scope="col">상태</th></tr></thead>
+    <tbody>
+      <tr th:each="c : ${cards}"><th scope="row"><a th:href="@{/accounting/cards/{id}(id=${c.id})}" th:text="${c.label}"></a></th>
+        <td th:text="${c.cardType.label}"></td><td th:text="${c.holderName ?: '-'}"></td><td th:text="${fmt.shortDay(c.issuedOn)}"></td><td th:text="${c.active ? '사용 중' : '사용 중지'}"></td></tr>
+      <tr th:if="${#lists.isEmpty(cards)}"><td class="empty" colspan="5">등록한 카드가 없습니다.</td></tr>
+    </tbody></table></div>
+</main>
+</body>
+</html>

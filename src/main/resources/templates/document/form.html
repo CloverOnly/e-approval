@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${type.label})}"></head>
+<body>
+<header th:replace="~{fragments :: header(${type.path})}"></header>
+<main class="wrap">
+  <div>
+  <div th:replace="~{fragments :: titleBar(${type.label}, ~{document/buttons :: write})}"></div>
+  <p id="form-error" class="error" role="alert"></p>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <div class="two">
+  <div>
+    <p class="message error" th:if="${decision != null and decision.reason != null}" th:text="${'지난 반려 사유: ' + decision.reason}"></p>
+
+    <!-- 종류별 입력칸은 fields-종류.html에 있다 -->
+    <form id="document-form" class="card form-card" method="post" enctype="multipart/form-data" th:object="${form}"
+          th:action="@{/documents/{t}(t=${type.path})}" th:data-preview="@{/documents/{t}/preview(t=${type.path})}">
+      <input type="hidden" name="id" th:if="${documentId != null}" th:value="${documentId}">
+      <input type="hidden" th:field="*{version}">
+      <div class="message error" role="alert" th:if="${#fields.hasErrors('*')}">
+        <p>아래 내용을 고쳐주세요. 새로 고른 사진이 있었다면 다시 골라야 합니다.</p>
+        <ul><li th:each="e : ${#sets.toSet(#fields.errors('*'))}" th:text="${e}"></li></ul>
+      </div>
+      <div class="grid">
+        <label>성명 <input type="text" disabled th:value="${me.name}"></label>
+        <label>직위 <input type="text" disabled th:value="${me.positionName}"></label>
+        <label class="full"><span th:text="${type.voucher} ? '전표일자' : '작성일'">작성일</span> <b>필수</b>
+          <input type="date" required th:field="*{writtenOn}" th:errorclass="bad"></label>
+      </div>
+      <th:block th:insert="~{__${'document/fields-' + type.path}__ :: fields}"></th:block>
+      <datalist id="accounts"><option th:each="a : ${accounts}" th:value="${a.name}"></option></datalist>
+      <datalist id="counter-accounts"><option th:each="a : ${counterAccounts}" th:value="${a.name}"></option></datalist>
+      <datalist id="vendors"><option th:each="name : ${vendorNames}" th:value="${name}"></option></datalist>
+
+      <h2>영수증, 견적서 사진</h2>
+      <label class="sub" for="photos">JPG, PNG 최대 10장, 한 장에 15MB까지. 휴대폰에서는 바로 찍어 올릴 수 있습니다.</label>
+      <input id="photos" type="file" name="photos" accept="image/jpeg,image/png" multiple>
+      <div class="photos">
+        <figure th:each="p : ${savedPhotos}" data-saved-photo>
+          <img th:src="@{/documents/{d}/photos/{p}(d=${p.documentId},p=${p.id})}" th:alt="${p.originalName}">
+          <label><input type="checkbox" name="removePhotoIds" th:value="${p.id}"> 지우기</label>
+        </figure>
+      </div>
+      <div class="photos" id="new-photos"></div>
+
+    </form>
+  </div>
+  <div class="side">
+    <p class="sub">인쇄될 모습</p>
+    <div class="papers" id="preview"></div>
+  </div>
+  </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('회계전표')}"></head>
+<body>
+<header th:replace="~{fragments :: header('vouchers')}"></header>
+<main class="wrap">
+  <div class="title-bar"><h1>회계전표</h1><div class="title-buttons">
+    <a class="button primary" th:href="@{/accounting/transactions(month=${month},hasVoucher=false)}">카드 내역으로 전표 만들기</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <form class="search" method="get" th:action="@{/accounting/vouchers}"><label>대상 연월 <input type="month" name="month" th:value="${month}"></label><button type="submit">찾기</button></form>
+  <p class="sub">카드 전표는 카드를 쓴 달, 카드대금은 통장에서 나간 달, 나머지는 전표일자로 찾습니다. 초안은 쓴 사람만 열 수 있습니다.</p>
+
+  <div class="table-scroll" tabindex="0" role="region" aria-label="회계전표 표"><table class="table">
+    <thead><tr><th scope="col">전표일자</th><th scope="col">번호</th><th scope="col">구분</th><th scope="col">내용</th><th scope="col" class="number">금액</th>
+      <th scope="col" class="number">카드 내역</th><th scope="col">작성자</th><th scope="col">결재</th><th scope="col">처리</th></tr></thead>
+    <tbody>
+      <tr th:each="v : ${vouchers}" th:with="open=${v.status.name() != 'DRAFT' or v.writerId == me.id}">
+        <td class="nowrap" th:text="${fmt.shortDay(v.writtenOn)}"></td><td class="nowrap" th:text="${v.docNo ?: '-'}"></td><td th:text="${v.kindLabel}"></td>
+        <th scope="row"><a th:if="${open}" th:href="@{/documents/{id}(id=${v.id})}" th:text="${#strings.isEmpty(v.title) ? '제목 없음' : v.title}"></a><th:block th:unless="${open}" th:text="${v.title}"></th:block></th>
+        <td class="number" th:text="${fmt.money(v.totalAmount)}"></td><td class="number" th:text="${v.transactionCount == 0 ? '' : v.transactionCount + '건'}"></td><td th:text="${v.writerName}"></td>
+        <td><span th:replace="~{fragments :: statusBadge(${v.status})}"></span> <span class="sub" th:if="${v.reversalId != null}">취소 전표 있음</span></td>
+        <td>
+          <details class="inline" th:if="${v.releasable}"><summary>초안 버리기</summary>
+            <form method="post" data-once th:action="@{/accounting/vouchers/{id}/release(id=${v.id})}"><label>이유 <input type="text" name="reason" required maxlength="400"></label><button class="danger" type="submit">버리기</button></form></details>
+          <details class="inline" th:if="${v.reversible}"><summary>취소 전표 만들기</summary>
+            <form method="post" data-once th:action="@{/accounting/vouchers/{id}/reverse(id=${v.id})}"><label>이유 <input type="text" name="reason" required maxlength="400"></label><button type="submit">초안 만들기</button></form></details>
+        </td></tr>
+      <tr th:if="${#lists.isEmpty(vouchers)}"><td class="empty" colspan="9">이 달의 전표가 없습니다.</td></tr>
+    </tbody></table></div>
+
+  <section class="card spaced">
+    <h2>카드대금이 통장에서 나갔을 때</h2>
+    <p class="sub">비용은 카드를 쓸 때 이미 적었으므로, 카드 채무를 없애는 전표를 만듭니다.</p>
+    <form class="search" method="post" data-once th:action="@{/accounting/vouchers/payment}">
+      <label>카드사 <input type="text" name="issuer" required maxlength="30" list="issuers"></label>
+      <datalist id="issuers"><option th:each="i : ${issuers}" th:value="${i}"></option></datalist>
+      <label>나간 날 <input type="date" name="paidOn" required></label>
+      <label>금액 <input type="text" inputmode="numeric" name="amount" required maxlength="15"></label>
+      <button type="submit">전표 초안 만들기</button></form>
+  </section>
+</main>
+</body>
+</html>

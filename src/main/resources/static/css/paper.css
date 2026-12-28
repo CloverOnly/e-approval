@@ -1,0 +1,23 @@
+/* A4 양식. 화면과 PDF가 함께 쓴다. PDF 프로그램이 flex와 grid를 모르므로 표로만 배치한다. */
+@page { size: A4; margin: 12mm 16mm; }
+.a4 { color: #000; background: #fff; font: 14px/1.45 "Nanum Gothic", "Malgun Gothic", sans-serif; }
+.a4 table { width: 100%; margin: 0 0 14px; border-collapse: collapse; table-layout: fixed; }
+.a4 th, .a4 td { box-sizing: border-box; height: 33px; padding: 6px 8px; border: 1px solid #000; font-size: 14px; text-align: left; vertical-align: middle; white-space: pre-wrap; word-wrap: break-word; }
+.a4 th { font-weight: 700; text-align: center; background: #eef1f5; }
+.a4 tr { page-break-inside: avoid; }
+.a4 .n { text-align: right; }
+.a4 .c { text-align: center; }
+.a4 .top-line { height: 146px; }
+.a4 .unapproved { float: left; padding: 6px 18px; font-size: 20px; font-weight: 700; color: #c80d53; border: 2px solid #c80d53; }
+.a4 table.sign { float: right; margin: 0; }
+.a4 table.sign td { height: 68px; padding: 3px; text-align: center; }
+.a4 table.sign td.d { height: 26px; font-size: 12px; }
+.a4 h2 { clear: both; margin: 0 0 18px; font: 700 32px/1.2 "Nanum Gothic", "Malgun Gothic", sans-serif; letter-spacing: 9px; text-align: center; }
+.a4 h2.photos { font-size: 22px; letter-spacing: 4px; }
+.a4 td.tall { vertical-align: top; }
+.a4 p { margin: 0; }
+.a4 p.end { margin: 18px 0 0; font-size: 15px; text-align: center; white-space: pre-wrap; }
+.a4 p.log { margin: 16px 0 0; font-size: 11px; color: #555; text-align: center; }
+.a4 table.pics td { width: 50%; padding: 6px; text-align: center; }
+.a4 table.pics img { vertical-align: middle; }
+.sheet + .sheet { page-break-before: always; }

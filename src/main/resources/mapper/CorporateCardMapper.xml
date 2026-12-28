@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.CorporateCardMapper">
+
+    <sql id="columns">c.id, c.issuer, c.card_name, c.last4, c.card_type, c.active, c.issued_on, c.memo</sql>
+
+    <select id="findAll" resultType="com.company.approval.corpcard.CorporateCard">
+        SELECT <include refid="columns"/>, u.name AS holder_name
+          FROM corporate_cards c
+          LEFT JOIN corporate_card_holders h ON h.card_id = c.id AND h.ended_on IS NULL
+          LEFT JOIN users u ON u.id = h.user_id
+         ORDER BY c.active DESC, c.issuer, c.last4
+    </select>
+
+    <select id="findById" resultType="com.company.approval.corpcard.CorporateCard">
+        SELECT <include refid="columns"/> FROM corporate_cards c WHERE c.id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.company.approval.corpcard.CorporateCard">
+        SELECT <include refid="columns"/> FROM corporate_cards c WHERE c.id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO corporate_cards (issuer, card_name, last4, card_type, active, issued_on, memo)
+        VALUES (#{issuer}, #{cardName}, #{last4}, #{cardType}, #{active}, #{issuedOn}, #{memo})
+    </insert>
+
+    <update id="update">
+        UPDATE corporate_cards
+           SET issuer = #{issuer}, card_name = #{cardName}, last4 = #{last4}, card_type = #{cardType},
+               active = #{active}, issued_on = #{issuedOn}, memo = #{memo}, updated_at = now()
+         WHERE id = #{id}
+    </update>
+
+    <select id="findHolders" resultType="com.company.approval.corpcard.CorporateCardMapper$Holder">
+        SELECT h.id, h.user_id, u.name AS user_name, h.started_on, h.ended_on
+          FROM corporate_card_holders h
+          JOIN users u ON u.id = h.user_id
+         WHERE h.card_id = #{cardId}
+         ORDER BY h.started_on DESC, h.id DESC
+    </select>
+
+    <select id="findHolderOn" resultType="long">
+        SELECT user_id FROM corporate_card_holders
+         WHERE card_id = #{cardId} AND started_on &lt;= #{day} AND (ended_on IS NULL OR ended_on &gt;= #{day})
+         ORDER BY started_on DESC
+         LIMIT 1
+    </select>
+
+    <update id="endHolder">
+        UPDATE corporate_card_holders SET ended_on = #{endedOn} WHERE id = #{id}
+    </update>
+
+    <insert id="insertHolder">
+        INSERT INTO corporate_card_holders (card_id, user_id, started_on) VALUES (#{cardId}, #{userId}, #{startedOn})
+    </insert>
+</mapper>

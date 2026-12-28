@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('카드 이용내역')}"></head>
+<body>
+<header th:replace="~{fragments :: header('transactions')}"></header>
+<main class="wrap">
+  <div class="title-bar"><h1>카드 이용내역</h1>
+    <div class="title-buttons"><a class="button primary" th:href="@{/accounting/statements}">명세서 올리기</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <form th:replace="~{corpcard/parts :: search}"></form>
+  <p th:text="${summary.totalCount + '건 · 합계 ' + fmt.money(summary.totalAmount) + ' (취소 차감)'}"></p>
+
+  <form id="bulk-form" class="bulk" method="post" data-once th:action="@{/accounting/transactions/assign}">
+    <input type="hidden" name="returnTo" th:value="${returnTo}">
+    <b data-check-count="ids">0건 고름</b>
+    <div class="search">
+      <label>사용자 <select name="userId"><option value="">그대로</option>
+        <option th:each="u : ${users}" th:if="${u.enabled}" th:value="${u.id}" th:text="${u.name}"></option></select></label>
+      <label>계정과목 <select name="accountName"><option value="">그대로</option>
+        <option th:each="a : ${accounts}" th:value="${a.name}" th:text="${a.name}"></option></select></label>
+      <label>부가세 <select name="vatStatus"><option value="">그대로</option>
+        <option th:each="s : ${vatStatuses}" th:value="${s.name()}" th:text="${s.label}"></option></select></label>
+      <label>적격증빙 <select name="proofStatus"><option value="">그대로</option>
+        <option th:each="s : ${proofStatuses}" th:value="${s.name()}" th:text="${s.label}"></option></select></label>
+      <button type="submit" data-needs-check="ids">고른 내역에 지정</button>
+      <button type="submit" name="useSuggestion" value="true" data-needs-check="ids">추천 계정과목 넣기</button>
+    </div>
+    <div class="search">
+      <label>전표 나누기 <select name="grouping"><option value="ONE">하나로</option><option value="BY_USER">사용자별</option><option value="BY_CARD">카드별</option><option value="EACH">내역마다</option></select></label>
+      <button class="primary" type="submit" data-needs-check="ids" th:formaction="@{/accounting/vouchers}">대체전표 초안 만들기</button>
+      <span class="sub">달이 다르면 전표도 나눕니다. 자동으로 상신하지 않습니다.</span>
+    </div>
+  </form>
+  <th:block th:replace="~{corpcard/parts :: table}"></th:block>
+</main>
+</body>
+</html>

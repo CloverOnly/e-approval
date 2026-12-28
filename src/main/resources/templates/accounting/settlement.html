@@ -1,0 +1,190 @@
+<main xmlns:th="http://www.thymeleaf.org" th:fragment="content" class="settlement wrap" id="settlement">
+  <header class="settlement-heading">
+    <h1>월 지출 정산</h1>
+    <img class="settlement-brand" th:src="@{/images/paperiko-brand.png}" width="262" height="48" alt="파페리코">
+  </header>
+
+  <div class="settlement-toolbar">
+    <nav class="settlement-nav" aria-label="월 지출 정산 화면">
+      <button type="button" data-view="reconcile" aria-controls="reconcile" aria-current="page">거래내역 대조</button>
+      <button type="button" data-view="receipts" aria-controls="receipts">내 영수증</button>
+      <button type="button" data-view="import" aria-controls="import">거래내역 업로드</button>
+    </nav>
+    <label class="settlement-month">정산 월 <input type="month" id="month" value="2026-12"></label>
+  </div>
+  <p class="sub" id="settlement-note">데이터 연동 준비 중입니다. 표시된 거래와 금액은 예시이며 입력값은 저장되지 않습니다.</p>
+
+  <div id="reconcile" data-panel>
+    <dl class="settlement-totals" aria-label="월 지출 요약">
+      <div class="settlement-total">
+        <dt>비용 합계</dt><dd><strong data-summary="expense">310,500원</strong><span class="sub">지출로 분류된 거래</span></dd>
+      </div>
+      <div>
+        <dt>카드대금 출금</dt><dd><strong data-summary="card">234,000원</strong><span class="sub">비용 합계에서 제외</span></dd>
+      </div>
+      <div>
+        <dt>출금 분류 대기</dt><dd><strong data-summary="review">129,000원</strong><span class="sub">분류 전까지 비용 집계 보류</span></dd>
+      </div>
+      <div>
+        <dt>증빙 확인 대기</dt><dd><strong data-summary="evidence">2건</strong><span class="sub">영수증 연결 또는 상태 지정</span></dd>
+      </div>
+    </dl>
+
+    <section class="card settlement-list" aria-labelledby="transaction-title">
+      <div class="settlement-list-heading">
+        <h2 id="transaction-title">거래내역 <small id="row-count">6건</small></h2>
+        <div class="settlement-filters">
+          <label>출처
+            <select id="source-filter">
+              <option value="">전체</option><option value="bank">법인통장</option><option value="card">법인카드</option>
+            </select>
+          </label>
+          <label>상태
+            <select id="status-filter">
+              <option value="">전체</option><option value="waiting">증빙 확인 대기</option>
+              <option value="review">출금 분류 대기</option><option value="payment">카드대금 출금</option>
+              <option value="matched">영수증 있음</option><option value="missing">영수증 없음</option>
+              <option value="not-required">증빙 불필요</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="settlement-table-scroll" tabindex="0" role="region" aria-label="거래내역 표">
+        <table class="settlement-table">
+          <thead><tr><th scope="col">거래일</th><th scope="col">거래내용</th><th scope="col">출처</th>
+            <th scope="col" class="amount-cell">출금·이용액</th><th scope="col">상태</th><th scope="col">대조</th></tr></thead>
+          <tbody id="transaction-rows">
+            <tr data-source="bank" data-status="payment">
+              <td>12.28</td><th scope="row">법인카드 이용대금</th><td>법인통장</td><td class="amount-cell">234,000원</td>
+              <td><span class="settlement-badge muted">카드대금 · 집계 제외</span></td>
+              <td><button type="button" data-transaction="payment" aria-label="법인카드 이용대금 상세">상세</button></td>
+            </tr>
+            <tr data-source="bank" data-status="review">
+              <td>12.23</td><th scope="row">정기 출금</th><td>법인통장</td><td class="amount-cell">129,000원</td>
+              <td><span class="settlement-badge pending">출금 분류 대기</span></td>
+              <td><button type="button" data-transaction="review" aria-label="정기 출금 분류">분류</button></td>
+            </tr>
+            <tr data-source="card" data-status="waiting">
+              <td>12.18</td><th scope="row">한빛문구</th><td>법인카드</td><td class="amount-cell">156,000원</td>
+              <td><span class="settlement-badge pending">증빙 확인 대기</span></td>
+              <td><button type="button" data-transaction="stationery" aria-label="한빛문구 증빙 확인">확인</button></td>
+            </tr>
+            <tr data-source="bank" data-status="waiting">
+              <td>12.15</td><th scope="row">늘푸른택배</th><td>법인통장</td><td class="amount-cell">42,500원</td>
+              <td><span class="settlement-badge pending">증빙 확인 대기</span></td>
+              <td><button type="button" data-transaction="delivery" aria-label="늘푸른택배 증빙 확인">확인</button></td>
+            </tr>
+            <tr data-source="card" data-status="matched">
+              <td>12.09</td><th scope="row">다온인쇄</th><td>법인카드</td><td class="amount-cell">78,000원</td>
+              <td><span class="settlement-badge matched">영수증 있음</span></td>
+              <td><button type="button" data-transaction="print" aria-label="다온인쇄 증빙 상세">상세</button></td>
+            </tr>
+            <tr data-source="bank" data-status="not-required">
+              <td>12.04</td><th scope="row">통신요금</th><td>법인통장</td><td class="amount-cell">34,000원</td>
+              <td><span class="settlement-badge muted">증빙 불필요</span></td>
+              <td><button type="button" data-transaction="phone" aria-label="통신요금 증빙 상세">상세</button></td>
+            </tr>
+            <tr id="empty-transactions" hidden><td colspan="6" class="settlement-empty">조건에 해당하는 거래내역이 없습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="receipts" data-panel hidden>
+    <div class="settlement-columns">
+      <section class="card settlement-form" aria-labelledby="receipt-title">
+        <h2 id="receipt-title">영수증 등록</h2>
+        <form id="receipt-form" aria-describedby="settlement-note">
+          <div class="grid">
+            <label>사용일 <input type="date" name="usedOn" required></label>
+            <label>사용처 <input type="text" name="merchant" maxlength="100" required></label>
+            <label>사업자번호 <input type="text" name="businessNo" inputmode="numeric" placeholder="000-00-00000" maxlength="12" pattern="[0-9]{10}|[0-9]{3}-[0-9]{2}-[0-9]{5}"></label>
+            <label>계정과목 <input type="text" name="accountName" list="account-examples" maxlength="50" required></label>
+            <datalist id="account-examples"><option value="소모품비"></option><option value="운반비"></option><option value="지급수수료"></option></datalist>
+            <label>공급가액 (원) <input type="number" id="supply-amount" name="supplyAmount" min="0" max="999999999999" step="1" required></label>
+            <label>부가세 (원) <input type="number" id="tax-amount" name="taxAmount" min="0" max="999999999999" step="1" required></label>
+            <p class="full settlement-form-total">합계 <output id="receipt-total" for="supply-amount tax-amount">0원</output></p>
+            <label>결제수단 <select name="payMethod" required>
+              <option value="">선택</option><option value="CORPORATE_CARD">법인카드</option><option value="BANK_TRANSFER">계좌이체</option>
+              <option value="CASH">현금</option><option value="PERSONAL_CARD">개인카드</option><option value="OTHER">기타</option>
+            </select></label>
+            <label>증빙 종류 <select name="evidenceType" required>
+              <option value="">선택</option><option value="CORPORATE_CARD">법인카드 전표</option><option value="CASH_RECEIPT">현금영수증(지출증빙)</option>
+              <option value="ELECTRONIC_INVOICE">전자세금계산서</option><option value="PAPER_INVOICE" data-original>종이세금계산서</option>
+              <option value="SIMPLE_RECEIPT" data-original>간이영수증</option><option value="PERSONAL_CARD" data-original>개인카드 전표</option>
+              <option value="OTHER" data-original>기타</option>
+            </select></label>
+            <p id="original-note" class="full settlement-inline-note" hidden>실물 보관 필요 · 세무사무실 확인</p>
+            <label class="full">용도 <textarea name="purpose" rows="2" maxlength="300" required></textarea></label>
+            <label class="full">영수증 사진 <input type="file" name="photo" accept="image/jpeg,image/png" required></label>
+          </div>
+          <div class="actions"><button type="submit" class="primary" disabled>등록 확인</button></div>
+          <p class="message settlement-feedback" id="receipt-feedback" role="status" hidden>입력값을 확인했습니다. 영수증 저장은 데이터 연동 후 사용할 수 있습니다.</p>
+        </form>
+      </section>
+      <section class="card settlement-form" aria-labelledby="own-receipts-title">
+        <h2 id="own-receipts-title">등록한 영수증</h2>
+        <ul class="settlement-evidence" id="own-example-receipts">
+          <li><div><b>한빛문구</b><span class="sub">12.17 · 소모품비 · 법인카드 전표</span></div><strong>156,000원</strong></li>
+          <li><div><b>다온인쇄</b><span class="sub">12.09 · 지급수수료 · 종이세금계산서</span><span class="settlement-badge pending">실물 보관 필요</span></div><strong>78,000원</strong></li>
+        </ul>
+        <p class="sub" id="empty-own-receipts" hidden>등록한 영수증이 없습니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <div id="import" data-panel hidden>
+    <div class="settlement-columns">
+      <section class="card settlement-form" aria-labelledby="import-title">
+        <h2 id="import-title">거래내역 파일</h2>
+        <form id="import-form" aria-describedby="file-help">
+          <div class="grid">
+            <label>출처 <select name="kind"><option value="BANK">법인통장</option><option value="CARD">법인카드</option></select></label>
+            <label>계좌·카드 이름 <input type="text" name="sourceName" placeholder="예: 운영비 통장" maxlength="80" required></label>
+            <label>열 제목 행 번호 <input type="number" name="headerRow" min="1" step="1" value="1" required></label>
+            <label class="full">거래내역 파일 <input type="file" name="file" accept=".xlsx,.xls,.csv" required></label>
+          </div>
+          <p class="sub" id="file-help">XLSX, XLS, CSV · CSV 인코딩은 UTF-8 또는 MS949</p>
+          <button type="submit" class="primary" disabled>열 지정 화면 보기</button>
+        </form>
+      </section>
+      <section class="card settlement-form" id="column-panel" aria-labelledby="column-title">
+        <h2 id="column-title">열 지정</h2>
+        <p id="column-intro" class="sub">파일을 선택하면 예시 열을 날짜, 내용, 금액에 연결해 볼 수 있습니다.</p>
+        <form id="mapping-form" hidden>
+          <p class="settlement-filename" id="selected-filename"></p>
+          <p class="sub">아래 열 이름은 예시입니다.</p>
+          <div class="grid">
+            <label>거래일시 <select name="dateColumn" data-column="0" required></select></label>
+            <label>거래내용 <select name="descriptionColumn" data-column="1" required></select></label>
+            <label>출금·이용액 <select name="debitColumn" data-column="2" required></select></label>
+            <label>입금·취소액 <select name="creditColumn" data-column="3"></select></label>
+            <label>거래 고유번호 <select name="referenceColumn" data-column="4"></select></label>
+          </div>
+          <div class="actions"><button type="submit" class="primary" disabled>열 지정 확인</button></div>
+          <p class="message settlement-feedback" id="mapping-feedback" role="status" hidden>열 지정을 확인했습니다. 거래내역 가져오기는 데이터 연동 후 사용할 수 있습니다.</p>
+        </form>
+      </section>
+    </div>
+  </div>
+<dialog class="settlement-dialog" id="transaction-dialog" aria-labelledby="detail-title">
+  <form method="dialog" class="settlement-dialog-heading">
+    <div><h2 id="detail-title"></h2><p class="sub" id="detail-meta"></p></div>
+    <button type="submit" autofocus>닫기</button>
+  </form>
+  <p class="settlement-inline-note" id="detail-note" hidden></p>
+  <form id="evidence-form" method="dialog">
+    <div id="candidate-panel">
+      <h3>영수증 후보</h3>
+      <p class="sub">같은 금액으로 거래일 전후 3일 이내에 등록된 영수증입니다.</p>
+      <div id="candidate-list"></div>
+    </div>
+    <label id="decision-label"><span>처리 상태</span>
+      <select id="evidence-decision" name="decision" required></select>
+    </label>
+    <div class="actions"><button type="submit" class="primary" disabled>선택 확인</button></div>
+    <p class="message settlement-feedback" id="evidence-feedback" role="status" hidden>선택을 확인했습니다. 대조 결과 저장은 데이터 연동 후 사용할 수 있습니다.</p>
+  </form>
+</dialog>
+</main>

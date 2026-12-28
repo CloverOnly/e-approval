@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('내 카드 내역')}"></head>
+<body>
+<header th:replace="~{fragments :: header('my-cards')}"></header>
+<main class="wrap"><div class="narrow">
+  <div class="title-bar"><h1>내 카드 내역</h1>
+    <div class="title-buttons"><a class="button primary" th:href="@{/accounting/my/evidences/new}">영수증 먼저 올리기</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p th:text="${missingCount == 0 ? '올려야 할 영수증이 없습니다.' : '영수증을 올려야 할 내역이 ' + missingCount + '건 있습니다.'}"></p>
+  <nav class="actions" aria-label="내역 거르기">
+    <a class="button" th:href="@{/accounting/my}" th:attr="aria-current=${missing ? null : 'page'}">전체</a>
+    <a class="button" th:href="@{/accounting/my(missing=true)}" th:attr="aria-current=${missing ? 'page' : null}">미제출만</a>
+  </nav>
+  <ul class="list">
+    <li th:each="t : ${transactions}"><a th:href="@{/accounting/my/{id}(id=${t.id})}">
+      <span><b th:text="${t.merchantName ?: '가맹점 없음'}"></b><br>
+        <span class="sub" th:text="${fmt.shortDay(t.usedOn) + ' · ' + t.cardLabel}"></span>
+        <span class="hot" th:if="${t.requestKind != null}"><br><span th:text="${t.requestMessage ?: '영수증을 올려주세요.'}"></span></span></span>
+      <span class="amount"><b th:text="${fmt.money(t.amount)}"></b><br>
+        <span th:replace="~{corpcard/parts :: evidenceBadge(${t})}"></span></span>
+    </a></li>
+    <li class="empty" th:if="${#lists.isEmpty(transactions)}">카드 내역이 없습니다.</li>
+  </ul>
+  <section th:unless="${#lists.isEmpty(waiting)}">
+    <h2>먼저 올린 영수증</h2>
+    <p class="sub">카드 명세서가 등록되면 맞춰 봅니다.</p>
+    <ul class="list evidence-list"><li th:each="e : ${waiting}">
+      <a target="_blank" rel="noopener" th:href="@{/accounting/my/evidences/{id}/file(id=${e.id})}">
+        <span><b th:text="${e.merchantName ?: e.originalName}"></b><span class="sub" th:text="${fmt.shortDay(e.usedOn)}"></span></span><b class="amount" th:text="${fmt.money(e.amount)}"></b></a>
+      <details><summary>잘못 올렸으면 지우기</summary>
+        <form class="search" method="post" data-once th:action="@{/accounting/my/evidences/{id}/remove(id=${e.id})}">
+          <label class="wide">지우는 이유 <input type="text" name="reason" maxlength="500"></label><button class="danger" type="submit">지우기</button></form></details>
+    </li></ul>
+  </section>
+</div></main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('세무사무실 제출자료')}"></head>
+<body>
+<header th:replace="~{fragments :: header('exports')}"></header>
+<main class="wrap">
+  <h1>세무사무실 제출자료</h1>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <form class="search" method="get" th:action="@{/accounting/exports}"><label>대상 연월 <input type="month" name="month" th:value="${month}"></label><button type="submit">보기</button></form>
+  <p class="notice" th:unless="${closed}">아직 마감하지 않은 달입니다. 파일 이름에 "마감전"이 붙습니다.</p>
+  <section class="card spaced">
+    <h2 th:text="${month.year + '년 ' + month.monthValue + '월 자료'}"></h2>
+    <p class="sub">승인된 전표와 증빙 PDF, 영수증, 명세서 원본, 엑셀(사용내역, 계정과목별, 직원별, 전표 목록, 분개, 미제출·소명, 결재 이력)이 들어갑니다.</p>
+    <div class="actions">
+      <form method="post" th:action="@{/accounting/exports/zip}"><input type="hidden" name="month" th:value="${month}"><button class="primary" type="submit">전부 ZIP으로 받기</button></form>
+      <a class="button" target="_blank" rel="noopener" th:if="${!vouchers.isEmpty()}" th:href="@{/accounting/exports/vouchers.pdf(month=${month})}">전표와 증빙 한 PDF로 열기 · 인쇄</a>
+      <a class="button" th:href="@{/accounting/exports/workbook.xlsx(month=${month})}">엑셀만 받기</a></div>
+  </section>
+  <h2 th:text="${'승인된 전표 ' + vouchers.size() + '장'}"></h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="승인된 전표 표"><table class="table">
+    <thead><tr><th scope="col">번호</th><th scope="col">구분</th><th scope="col">내용</th><th scope="col" class="number">금액</th><th scope="col">PDF</th></tr></thead>
+    <tbody><tr th:each="v : ${vouchers}"><td class="nowrap" th:text="${v.docNo}"></td><td th:text="${v.kindLabel}"></td><th scope="row"><a th:href="@{/documents/{id}(id=${v.id})}" th:text="${v.title}"></a></th>
+        <td class="number" th:text="${fmt.money(v.totalAmount)}"></td><td><a target="_blank" rel="noopener" th:href="@{/documents/{id}/bundle(id=${v.id})}">전표와 증빙</a></td></tr>
+      <tr th:if="${#lists.isEmpty(vouchers)}"><td class="empty" colspan="5">승인된 전표가 없습니다.</td></tr></tbody></table></div>
+  <details class="history" th:unless="${#lists.isEmpty(history)}"><summary>ZIP을 만든 기록</summary>
+    <ul><li th:each="h : ${history}" th:text="${fmt.minute(h.createdAt) + ' ' + h.userName + (h.closed ? '' : ' · 마감 전')}"></li></ul></details>
+</main>
+</body>
+</html>

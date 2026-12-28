@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+  <div class="grid">
+    <label>구매처 <input type="text" maxlength="100" list="vendors" th:field="*{shop}" th:errorclass="bad"></label>
+    <label>희망 납기 <input type="date" th:field="*{dueDate}" th:errorclass="bad"></label>
+    <label class="full">결제방법 <b>필수</b>
+      <select th:field="*{payMethod}">
+        <option th:each="m : ${T(com.company.approval.purchase.PayMethod).values()}" th:value="${m.name()}" th:text="${m.label}"></option>
+      </select></label>
+    <label class="full">구매사유 <b>필수</b> <textarea required maxlength="500" rows="3" th:field="*{reason}" th:errorclass="bad"></textarea></label>
+    <label class="full">비고 <input type="text" maxlength="200" th:field="*{memo}" th:errorclass="bad"></label>
+  </div>
+  <h2>구매 품목</h2>
+  <div data-lines>
+    <div class="line" th:each="item, s : *{items}">
+      <label class="wide">품명 <input type="text" maxlength="60" th:field="*{items[__${s.index}__].itemName}" th:errorclass="bad"></label>
+      <label class="wide">규격 <input type="text" maxlength="60" th:field="*{items[__${s.index}__].spec}" th:errorclass="bad"></label>
+      <label>수량 <input type="text" inputmode="numeric" data-number data-quantity th:field="*{items[__${s.index}__].quantity}" th:errorclass="bad"></label>
+      <label>단가(원) <input type="text" inputmode="numeric" data-number data-sum="total" th:field="*{items[__${s.index}__].unitPrice}" th:errorclass="bad"></label>
+      <button type="button" data-remove-line>지우기</button>
+    </div>
+  </div>
+  <button type="button" data-add-line>한 줄 추가</button>
+  <p class="sum"><span>합계</span><span data-total="total"></span></p>
+</th:block>
+</body>
+</html>

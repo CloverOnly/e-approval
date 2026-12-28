@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- PDF 전용 틀. XML로 읽히므로 태그를 모두 닫아야 한다. PAPER_CSS 자리에는 PdfService가 paper.css를 넣는다. -->
+<head>
+  <meta charset="UTF-8"/>
+  <title th:text="${paper.document.docType.label}">문서</title>
+  <style>/*PAPER_CSS*/ body { margin: 0; }</style>
+</head>
+<body>
+  <th:block th:replace="~{paper/paper :: sheets}"></th:block>
+</body>
+</html>

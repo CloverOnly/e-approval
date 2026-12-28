@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 모든 신청서와 전표가 함께 쓰는 버튼. 제목 줄(fragments의 titleBar) 오른쪽에 들어간다. 버튼은 여기만 고치면 5종에 모두 적용된다. -->
+
+<!-- 목록 화면. type이 필요하다 -->
+<th:block th:fragment="list">
+  <a class="button primary" data-popup th:href="@{/documents/{t}/new(t=${type.path})}">신규</a>
+</th:block>
+
+<!-- 작성 화면. form 밖에 있으므로 form 속성으로 document-form에 연결한다 -->
+<th:block th:fragment="write">
+  <button class="primary" type="submit" form="document-form" name="action" value="submit">결재 올리기</button>
+  <button type="submit" form="document-form" name="action" value="save" formnovalidate>임시저장</button>
+  <a class="button" data-popup-close th:href="@{/documents/{t}(t=${type.path})}">목록</a>
+</th:block>
+
+<!-- 접수 화면. 접수와 반려는 아직 접수하지 않은 문서에만 나온다. 서명을 등록하지 않았으면 서명판부터 연다 -->
+<th:block th:fragment="receive">
+  <button type="button" data-switch>입력전환</button>
+  <th:block th:if="${canReceive}">
+    <form id="sign-form" method="post" data-once th:action="@{/receipts/{id}/receive(id=${document.id})}">
+      <input type="hidden" name="version" th:value="${document.version}">
+      <input type="hidden" name="signature">
+      <button class="primary" type="submit" th:if="${hasSignature}">접수</button>
+      <button class="primary" type="button" data-sign="sign-form" th:unless="${hasSignature}">접수</button>
+    </form>
+    <button class="danger" type="button" data-open="reject-dialog">반려</button>
+  </th:block>
+</th:block>
+
+<!-- 상세 화면. 접수자, 사장님, 작성자에게 각각 할 수 있는 버튼만 보여준다 -->
+<th:block th:fragment="view">
+  <th:block th:if="${canReceive or canDecide}" th:with="word=${canReceive ? '접수' : '승인'}">
+    <form id="sign-form" method="post" data-once th:action="${canReceive} ? @{/receipts/{id}/receive(id=${document.id})} : @{/approvals/{id}/approve(id=${document.id})}">
+      <input type="hidden" name="version" th:value="${document.version}">
+      <input type="hidden" name="signature">
+      <button class="primary" type="submit" th:if="${hasSignature}" th:text="${word + '하고 서명'}">승인하고 서명</button>
+      <button class="primary" type="button" data-sign="sign-form" th:unless="${hasSignature}" th:text="${'서명 그리고 ' + word}">서명 그리고 승인</button>
+    </form>
+    <button class="danger" type="button" data-open="reject-dialog">반려</button>
+  </th:block>
+  <th:block th:if="${mine}">
+    <a class="button primary" th:if="${document.editable}" th:href="@{/documents/{type}/{id}/edit(type=${document.docType.path},id=${document.id})}" th:text="${document.rejected} ? '고쳐서 다시 신청' : '이어서 쓰기'">이어서 쓰기</a>
+    <form method="post" data-once th:if="${document.receiving or document.pending}" th:action="@{/documents/{id}/recall(id=${document.id})}"><button type="submit">신청 취소하고 고치기</button></form>
+    <form method="post" data-once th:if="${document.approved and cardVoucher == null}" th:action="@{/documents/{id}/copy(id=${document.id})}"><button type="submit">복사해서 새로 신청</button></form>
+  </th:block>
+  <a class="button" th:classappend="${document.approved ? 'primary' : ''}" th:href="@{/documents/{id}/pdf(id=${document.id})}" th:text="${document.approved} ? 'PDF 받기' : '미승인 PDF 받기'">PDF 받기</a>
+  <a class="button" th:if="${(canReceive or canDecide) and hasSignature}" th:href="@{/profile}">서명 바꾸기</a>
+  <a class="button" data-popup-close th:if="${mine}" th:href="@{/documents/{t}(t=${document.docType.path})}">목록</a>
+</th:block>
+</body>
+</html>

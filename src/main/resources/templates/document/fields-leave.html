@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+  <div class="grid">
+    <label class="full">휴가종류 <b>필수</b>
+      <select th:field="*{kind}" data-leave-kind>
+        <option th:each="k : ${T(com.company.approval.leave.LeaveKind).values()}" th:value="${k.name()}" th:text="${k.label}"></option>
+      </select></label>
+    <label>시작일 <b>필수</b> <input type="date" required th:field="*{startDate}" th:errorclass="bad"></label>
+    <label>종료일 <b>필수</b> <input type="date" required th:field="*{endDate}" th:errorclass="bad"></label>
+    <label class="full">사유 <b>필수</b> <textarea required maxlength="500" rows="3" th:field="*{reason}" th:errorclass="bad"></textarea></label>
+    <label>업무 대행자 <input type="text" maxlength="50" th:field="*{substitute}" th:errorclass="bad"></label>
+    <label>비상연락처 <input type="text" maxlength="50" th:field="*{contact}" th:errorclass="bad"></label>
+  </div>
+  <p class="sub">휴가 일수와 남는 연차는 주말과 공휴일을 빼고 자동으로 계산합니다. 인쇄될 모습에서 확인하세요.</p>
+</th:block>
+</body>
+</html>

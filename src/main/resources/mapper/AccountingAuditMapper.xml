@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.audit.AccountingAuditMapper">
+
+    <insert id="insert">
+        INSERT INTO accounting_audit_logs (entity_type, entity_id, user_id, action, before_data, after_data, reason, ip)
+        VALUES (#{entityType}, #{entityId}, #{userId}, #{action}, #{before}::jsonb, #{after}::jsonb, #{reason}, #{ip})
+    </insert>
+
+    <select id="search" resultType="com.company.approval.audit.AccountingAuditLog">
+        SELECT a.id, a.entity_type, a.entity_id, u.name AS user_name, a.action,
+               a.before_data::text AS before_data, a.after_data::text AS after_data, a.reason, a.created_at
+          FROM accounting_audit_logs a
+          JOIN users u ON u.id = a.user_id
+         <where>
+            <if test="entityType != null">a.entity_type = #{entityType}</if>
+            <if test="entityId != null">AND a.entity_id = #{entityId}</if>
+         </where>
+         ORDER BY a.id DESC
+         LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

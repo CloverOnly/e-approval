@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('월별 마감')}"></head>
+<body>
+<header th:replace="~{fragments :: header('periods')}"></header>
+<main class="wrap">
+  <div class="title-bar"><h1 th:text="${month.year + '년 ' + month.monthValue + '월 마감'}"></h1><div class="title-buttons">
+    <a class="button" th:href="@{/accounting/exports(month=${month})}">제출자료</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <form class="search" method="get" th:action="@{/accounting/periods}"><label>대상 연월 <input type="month" name="month" th:value="${month}"></label><button type="submit">보기</button></form>
+  <div class="two spaced">
+    <section class="card" th:with="problems=${#lists.size(checks.?[count > 0])}">
+      <h2 th:text="${closed ? '마감함' : '마감 전 확인'}"></h2>
+      <p th:if="${closed}">카드 내역, 영수증, 전표를 고칠 수 없습니다. 고치려면 이유를 적고 마감을 해제하세요.</p>
+      <ul class="list"><li class="history-line" th:each="c : ${checks}">
+        <a th:if="${c.count > 0 and c.link != null}" th:href="${c.link}" th:text="${c.label}"></a><span th:unless="${c.count > 0 and c.link != null}" th:text="${c.label}"></span>
+        <span th:class="${c.count > 0 ? 'hot sub' : 'sub'}" th:text="${c.count > 0 ? c.count + '건' : '이상 없음'}"></span></li></ul>
+      <form method="post" data-once th:if="${!closed}" th:action="@{/accounting/periods/close}"><input type="hidden" name="month" th:value="${month}">
+        <label class="spaced" th:if="${problems > 0}">확인할 것이 남았는데도 마감하는 이유 <b>필수</b> <textarea name="reason" rows="2" maxlength="500" required></textarea></label>
+        <div class="actions"><button class="primary" type="submit">마감하기</button></div></form>
+      <form method="post" data-once th:if="${closed}" th:action="@{/accounting/periods/reopen}"><input type="hidden" name="month" th:value="${month}">
+        <label>해제하는 이유 <b>필수</b> <textarea name="reason" rows="2" maxlength="500" required></textarea></label>
+        <div class="actions"><button class="danger" type="submit">마감 해제</button></div></form>
+    </section>
+    <div>
+      <section class="card"><h2>이 달의 마감 이력</h2>
+        <ul class="list"><li class="history-line" th:each="e : ${events}"><b th:text="${e.action == 'CLOSE' ? '마감' : '해제'}"></b>
+            <span th:text="${e.reason}"></span><span class="sub" th:text="${fmt.minute(e.createdAt) + ' ' + e.userName}"></span>
+            <span class="sub full-row" th:if="${e.checkResult != null and e.checkResult != '{}'}" th:text="${'남아 있던 문제: ' + e.checkResult}"></span></li>
+          <li class="empty" th:if="${#lists.isEmpty(events)}">이력이 없습니다.</li></ul></section>
+      <section class="card"><h2>달마다 보기</h2>
+        <ul class="list"><li th:each="m : ${months}"><a th:href="@{/accounting/periods(month=${#temporals.format(m.month, 'yyyy-MM')})}">
+            <span><b th:text="${#temporals.format(m.month, 'yyyy.MM')}"></b> <span class="sub" th:text="${m.transactionCount + '건 · ' + fmt.money(m.amount)}"></span></span>
+            <span class="status" th:text="${m.closed ? '마감' : '진행 중'}"></span></a></li>
+          <li class="empty" th:if="${#lists.isEmpty(months)}">카드 내역이 없습니다.</li></ul></section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

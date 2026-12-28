@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${owner.name + ' 인사카드'})}"></head>
+<body>
+<header th:replace="~{fragments :: header('admin')}"></header>
+<main class="wrap profile">
+  <div class="title-bar">
+    <h1 th:text="${owner.name + ' 인사카드'}">인사카드</h1>
+    <div class="title-buttons"><a class="button" th:href="@{/admin}">목록으로</a></div>
+  </div>
+
+  <section class="card">
+    <div class="card-top">
+      <div class="card-photo">
+        <div class="frame">
+          <img th:if="${hasPhoto}" th:src="@{/admin/users/{id}/photo(id=${owner.id})}" th:alt="${owner.name + ' 증명사진'}">
+          <span th:unless="${hasPhoto}">사진 없음</span>
+        </div>
+      </div>
+      <dl class="info three">
+        <div><dt>이름</dt><dd th:text="${owner.name}"></dd></div>
+        <div><dt>사번</dt><dd th:text="${owner.loginId + (owner.enabled ? '' : ' · 사용 중지')}"></dd></div>
+        <div><dt>직위</dt><dd th:text="${owner.positionName}"></dd></div>
+        <div><dt>부서</dt><dd th:text="${card.department}"></dd></div>
+        <div><dt>입사일</dt><dd th:text="${fmt.shortDay(card.hireDate) + (card.tenure == null ? '' : ' (근속 ' + card.tenure + ')')}"></dd></div>
+        <div><dt>고용 형태</dt><dd th:text="${card.employmentType}"></dd></div>
+        <div class="full"><dt>담당 업무</dt><dd th:text="${card.job}"></dd></div>
+      </dl>
+    </div>
+
+    <h2>인적사항</h2>
+    <dl class="info">
+      <div><dt>생년월일</dt><dd th:text="${fmt.shortDay(card.birthDate)}"></dd></div>
+      <div><dt>성별</dt><dd th:text="${card.gender}"></dd></div>
+      <div><dt>휴대전화</dt><dd th:text="${card.phone}"></dd></div>
+      <div><dt>이메일</dt><dd th:text="${card.email}"></dd></div>
+      <div class="full"><dt>주소</dt><dd th:text="${card.address}"></dd></div>
+    </dl>
+
+    <h2>비상연락처</h2>
+    <dl class="info">
+      <div><dt>이름</dt><dd th:text="${card.emergencyName}"></dd></div>
+      <div><dt>관계</dt><dd th:text="${card.emergencyRelation}"></dd></div>
+      <div><dt>전화번호</dt><dd th:text="${card.emergencyPhone}"></dd></div>
+    </dl>
+
+    <th:block th:each="part : ${ {'학력', '경력', '자격증'} }"
+              th:with="lines=${part == '학력' ? card.educations : (part == '경력' ? card.careers : card.licenses)}">
+      <h2 th:text="${part}">학력</h2>
+      <ul class="list">
+        <li class="history-line" th:each="line : ${lines}">
+          <b th:text="${line.title}"></b> <span th:text="${line.detail}"></span>
+          <span class="sub" th:text="${part == '자격증' ? line.startMonth : (line.startMonth == null and line.endMonth == null ? '' : (line.startMonth ?: '') + ' ~ ' + (line.endMonth ?: ''))}"></span>
+        </li>
+        <li class="history-line sub" th:if="${#lists.isEmpty(lines)}">적은 내용이 없습니다.</li>
+      </ul>
+    </th:block>
+  </section>
+  <p class="sub">인사카드는 직원 본인이 내 정보 화면에서 고칩니다. 이름과 직위는 관리 화면에서 고칩니다.</p>
+</main>
+</body>
+</html>

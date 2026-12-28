@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.purchase.PurchaseMapper">
+
+    <select id="findDetail" resultType="com.company.approval.purchase.PurchaseForm">
+        SELECT shop, due_date, pay_method, reason, memo
+          FROM purchase_details
+         WHERE document_id = #{documentId}
+    </select>
+
+    <select id="findItems" resultType="com.company.approval.purchase.PurchaseItem">
+        SELECT item_name, spec, quantity, unit_price
+          FROM purchase_items
+         WHERE document_id = #{documentId}
+         ORDER BY line_no
+    </select>
+
+    <insert id="insertDetail">
+        INSERT INTO purchase_details (document_id, shop, due_date, pay_method, reason, memo)
+        VALUES (#{documentId}, #{form.shop}, #{form.dueDate}, #{form.payMethod}, #{form.reason}, #{form.memo})
+    </insert>
+
+    <insert id="insertItem">
+        INSERT INTO purchase_items (document_id, line_no, item_name, spec, quantity, unit_price)
+        VALUES (#{documentId}, #{lineNo}, #{item.itemName}, #{item.spec}, #{item.quantity}, #{item.unitPrice})
+    </insert>
+
+    <delete id="deleteItems">
+        DELETE FROM purchase_items WHERE document_id = #{documentId}
+    </delete>
+
+    <delete id="deleteDetail">
+        DELETE FROM purchase_details WHERE document_id = #{documentId}
+    </delete>
+</mapper>

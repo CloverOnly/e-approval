@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.card.EmployeeCardMapper">
+
+    <select id="findCard" resultType="com.company.approval.card.EmployeeCard">
+        SELECT hire_date, department, job, employment_type, birth_date, gender, phone, email, address,
+               emergency_name, emergency_relation, emergency_phone
+          FROM employee_cards
+         WHERE user_id = #{userId}
+    </select>
+
+    <select id="findHistories" resultType="com.company.approval.card.CardHistory">
+        SELECT title, detail, start_month, end_month
+          FROM employee_histories
+         WHERE user_id = #{userId} AND kind = #{kind}
+         ORDER BY line_no
+    </select>
+
+    <!-- 사진은 새로 올렸을 때만 updatePhotoName으로 바꾼다 -->
+    <insert id="saveCard">
+        INSERT INTO employee_cards (user_id, hire_date, department, job, employment_type, birth_date, gender,
+                                    phone, email, address, emergency_name, emergency_relation, emergency_phone)
+        VALUES (#{userId}, #{card.hireDate}, #{card.department}, #{card.job}, #{card.employmentType},
+                #{card.birthDate}, #{card.gender}, #{card.phone}, #{card.email}, #{card.address},
+                #{card.emergencyName}, #{card.emergencyRelation}, #{card.emergencyPhone})
+        ON CONFLICT (user_id) DO UPDATE
+           SET hire_date = EXCLUDED.hire_date, department = EXCLUDED.department, job = EXCLUDED.job,
+               employment_type = EXCLUDED.employment_type, birth_date = EXCLUDED.birth_date,
+               gender = EXCLUDED.gender, phone = EXCLUDED.phone, email = EXCLUDED.email,
+               address = EXCLUDED.address, emergency_name = EXCLUDED.emergency_name,
+               emergency_relation = EXCLUDED.emergency_relation, emergency_phone = EXCLUDED.emergency_phone,
+               updated_at = now()
+    </insert>
+
+    <delete id="deleteHistories">
+        DELETE FROM employee_histories WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertHistory">
+        INSERT INTO employee_histories (user_id, kind, line_no, title, detail, start_month, end_month)
+        VALUES (#{userId}, #{kind}, #{lineNo}, #{line.title}, #{line.detail}, #{line.startMonth}, #{line.endMonth})
+    </insert>
+
+    <select id="findPhotoName" resultType="string">
+        SELECT photo_name FROM employee_cards WHERE user_id = #{userId}
+    </select>
+
+    <update id="updatePhotoName">
+        UPDATE employee_cards SET photo_name = #{photoName} WHERE user_id = #{userId}
+    </update>
+</mapper>

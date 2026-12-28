@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.accounting.AccountMapper">
+
+    <!-- 등록한 순서대로 보여준다 -->
+    <select id="findAll" resultType="com.company.approval.accounting.Account">
+        SELECT id, name FROM accounts WHERE kind = #{kind} ORDER BY id
+    </select>
+
+    <insert id="insert">
+        INSERT INTO accounts (kind, name) VALUES (#{kind}, #{name})
+    </insert>
+
+    <!-- 계정과목 화면에서 상대과목을 고치거나 지우지 못하게 종류도 함께 확인한다 -->
+    <update id="update">
+        UPDATE accounts SET name = #{name} WHERE id = #{id} AND kind = #{kind}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM accounts WHERE id = #{id} AND kind = #{kind}
+    </delete>
+</mapper>

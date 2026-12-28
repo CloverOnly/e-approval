@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 카드 이용내역과 증빙자료 화면이 함께 쓰는 조각. path는 지금 화면의 주소다 -->
+
+<form th:fragment="search" class="search" method="get" th:action="@{${path}}" role="search">
+  <label>대상 연월 <input type="month" name="month" th:value="${search.month}"></label>
+  <label>사용 직원 <select name="userId"><option value="">전체</option>
+    <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.name}" th:selected="${u.id == search.userId}"></option></select></label>
+  <label>카드사 <select name="issuer"><option value="">전체</option>
+    <option th:each="i : ${issuers}" th:value="${i}" th:text="${i}" th:selected="${i == search.issuer}"></option></select></label>
+  <label>카드 <select name="cardId"><option value="">전체</option>
+    <option th:each="c : ${cards}" th:value="${c.id}" th:text="${c.label}" th:selected="${c.id == search.cardId}"></option></select></label>
+  <label>가맹점 <input type="search" name="merchant" maxlength="100" th:value="${search.merchant}"></label>
+  <label>계정과목 <select name="account"><option value="">전체</option>
+    <option th:each="a : ${accounts}" th:value="${a.name}" th:text="${a.name}" th:selected="${a.name == search.account}"></option></select></label>
+  <label>증빙 유형 <select name="evidenceKind"><option value="">전체</option>
+    <option th:each="k : ${evidenceKinds}" th:value="${k.name()}" th:text="${k.label}" th:selected="${k == search.evidenceKind}"></option></select></label>
+  <label>증빙 상태 <select name="evidenceStatus"><option value="">전체</option>
+    <option th:each="s : ${evidenceStatuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s == search.evidenceStatus}"></option></select></label>
+  <label>전표 <select name="hasVoucher"><option value="">전체</option>
+    <option value="true" th:selected="${search.hasVoucher == true}">만듦</option>
+    <option value="false" th:selected="${search.hasVoucher == false}">만들지 않음</option></select></label>
+  <label>결재 상태 <select name="documentStatus"><option value="">전체</option>
+    <option th:each="s : ${documentStatuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s == search.documentStatus}"></option></select></label>
+  <label>마감 전 확인 <select name="check"><option value="">전체</option>
+    <option th:each="c : ${checks}" th:value="${c.name()}" th:text="${c.label}" th:selected="${c == search.check}"></option></select></label>
+  <input type="hidden" name="sort" th:value="${search.sort}"><input type="hidden" name="desc" th:value="${search.desc}">
+  <div class="search-checks">
+    <label><input type="checkbox" name="missingOnly" value="true" th:checked="${search.missingOnly}"> 영수증 미제출만</label>
+    <label><input type="checkbox" name="noUser" value="true" th:checked="${search.noUser}"> 사용자 미지정만</label>
+    <label><input type="checkbox" name="noAccount" value="true" th:checked="${search.noAccount}"> 계정과목 미지정만</label>
+  </div>
+  <button class="primary" type="submit">찾기</button>
+  <a class="button" th:href="@{${path}}">조건 지우기</a>
+</form>
+
+<!-- 체크한 줄은 bulk-form으로 보낸다. 표 안의 체크상자는 form 속성으로 연결한다 -->
+<th:block th:fragment="table">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="카드 내역 표">
+    <table class="table">
+      <thead><tr>
+        <th scope="col"><input type="checkbox" data-check-all="ids" aria-label="이 쪽 모두 고르기"></th>
+        <th scope="col"><a th:href="${search.sortLink(path, 'USED_ON')}">사용일</a></th>
+        <th scope="col"><a th:href="${search.sortLink(path, 'MERCHANT')}">가맹점</a></th>
+        <th scope="col" class="number"><a th:href="${search.sortLink(path, 'AMOUNT')}">금액</a></th>
+        <th scope="col">카드</th>
+        <th scope="col"><a th:href="${search.sortLink(path, 'USER')}">사용자</a></th>
+        <th scope="col">사용 목적</th><th scope="col">계정과목</th><th scope="col">영수증</th><th scope="col">적격증빙</th><th scope="col">전표</th>
+      </tr></thead>
+      <tbody>
+        <tr th:each="t : ${transactions}" th:classappend="${t.canceled ? 'canceled' : ''}">
+          <td><input type="checkbox" name="ids" form="bulk-form" th:value="${t.id}" th:attr="aria-label=${fmt.shortDay(t.usedOn) + ' ' + t.merchantName + ' 고르기'}"></td>
+          <td class="nowrap" th:text="${fmt.shortDay(t.usedOn)}"></td>
+          <th scope="row"><a th:href="@{/accounting/transactions/{id}(id=${t.id})}" th:text="${t.merchantName ?: '가맹점 없음'}"></a>
+            <span class="sub" th:if="${t.canceled}" th:text="${t.kind.label}"></span></th>
+          <td class="number" th:text="${fmt.money(t.amount)}"></td>
+          <td th:text="${t.cardLabel}"></td>
+          <td th:classappend="${t.userName == null ? 'hot' : ''}" th:text="${t.userName ?: '미지정'}"></td>
+          <td th:text="${t.purpose}"></td>
+          <td><span th:if="${t.accountName != null}" th:text="${t.accountName}"></span>
+            <span class="sub" th:if="${t.accountName == null and t.suggestedAccount != null}" th:text="${'추천: ' + t.suggestedAccount}" th:title="${t.suggestedReason}"></span></td>
+          <td><span th:replace="~{corpcard/parts :: evidenceBadge(${t})}"></span></td>
+          <td th:text="${t.proofStatus.label}"></td>
+          <td><a th:if="${t.documentId != null}" th:href="@{/documents/{id}(id=${t.documentId})}" th:text="${t.documentStatus.label}"></a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(transactions)}"><td class="empty" colspan="11">조건에 맞는 카드 내역이 없습니다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <nav class="actions" aria-label="쪽 이동" th:if="${search.page > 0 or hasNext}">
+    <a class="button" th:if="${search.page > 0}" th:href="${search.pageLink(path, search.page - 1)}">이전</a>
+    <a class="button" th:if="${hasNext}" th:href="${search.pageLink(path, search.page + 1)}">다음</a>
+  </nav>
+</th:block>
+
+<!-- th:replace는 같은 태그의 th:if보다 먼저 처리되므로, 보여줄지는 조각 안에서 정한다 -->
+<th:block th:fragment="evidenceBadge(t)">
+  <span class="status status-badge" th:if="${t.evidenceNeeded}" th:attr="data-status=${t.evidenceStatus.name()}" th:text="${t.evidenceStatus.label}"></span>
+  <span class="sub" th:unless="${t.evidenceNeeded}">영수증 불필요</span>
+</th:block>
+
+<!-- 영수증 목록. removable이면 지우기 버튼을 보여준다 -->
+<ul th:fragment="evidences(items, removable)" class="list evidence-list">
+  <li th:each="e : ${items}">
+    <a target="_blank" rel="noopener" th:href="@{/accounting/my/evidences/{id}/file(id=${e.id})}">
+      <span><b th:text="${e.originalName}"></b><span class="sub" th:text="${e.kind.label + ' · ' + e.ownerName + ' · ' + fmt.minute(e.createdAt)}"></span></span>
+      <img th:unless="${e.pdf}" loading="lazy" alt="" th:src="@{/accounting/my/evidences/{id}/file(id=${e.id})}">
+      <span class="status" th:if="${e.pdf}">PDF</span>
+    </a>
+    <details th:if="${removable}"><summary>잘못 올렸으면 지우기</summary>
+      <form class="search" method="post" data-once th:action="@{/accounting/my/evidences/{id}/remove(id=${e.id})}">
+        <label class="wide">지우는 이유 <input type="text" name="reason" maxlength="500"></label>
+        <button class="danger" type="submit">지우기</button>
+      </form>
+    </details>
+  </li>
+  <li class="empty" th:if="${#lists.isEmpty(items)}">올린 영수증이 없습니다.</li>
+</ul>
+</body>
+</html>

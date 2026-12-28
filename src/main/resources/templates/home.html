@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('업무 현황')}"></head>
+<body>
+<header th:replace="~{fragments :: header('home')}"></header>
+<main class="wrap dashboard" th:with="myDocuments=${me.ceo ? '/documents/mine' : '/documents'}">
+  <h1>업무 현황</h1>
+  <nav class="dashboard-counts" aria-label="문서 현황">
+    <a th:if="${me.receiver}" th:href="@{/receipts}"><span>접수 대기</span><strong th:text="${receivingCount + '건'}">0건</strong></a>
+    <a th:if="${me.ceo}" th:href="@{/approvals}"><span>결재 대기</span><strong th:text="${waitingCount + '건'}">0건</strong></a>
+    <a th:href="@{${myDocuments}(status='DRAFT')}"><span>작성 중인 내 문서</span><strong th:text="${draftCount + '건'}">0건</strong></a>
+    <a th:href="@{${myDocuments}(status='REJECTED')}"><span>반려된 내 문서</span><strong th:text="${rejectedCount + '건'}">0건</strong></a>
+    <a th:if="${cardMissingCount > 0}" th:href="@{/accounting/my(missing=true)}"><span>영수증을 올릴 카드 내역</span><strong th:text="${cardMissingCount + '건'}">0건</strong>
+      <span class="hot" th:if="${cardRequestCount > 0}" th:text="${'제출 요청 ' + cardRequestCount + '건'}"></span></a>
+  </nav>
+
+  <section aria-labelledby="quick-write">
+    <h2 id="quick-write">문서 작성</h2>
+    <div class="actions">
+      <a class="button" th:each="t : ${menuTypes}" th:href="@{/documents/{t}/new(t=${t.path})}"
+         th:text="${t.label + ' 작성'}">휴가신청서 작성</a>
+    </div>
+  </section>
+
+  <div class="dashboard-lists">
+    <section class="card" th:if="${me.receiver}" aria-labelledby="recent-receiving">
+      <div class="dashboard-section-title"><h2 id="recent-receiving">최근 접수 대기</h2><a th:href="@{/receipts}">접수함</a></div>
+      <ul th:replace="~{fragments :: documentRows(${recentReceiving}, '접수할 문서가 없습니다.', true)}"></ul>
+    </section>
+    <section class="card" th:if="${me.ceo}" aria-labelledby="recent-waiting">
+      <div class="dashboard-section-title"><h2 id="recent-waiting">최근 결재 요청</h2><a th:href="@{/approvals}">결재할 문서</a></div>
+      <ul th:replace="~{fragments :: documentRows(${recentWaiting}, '결재할 문서가 없습니다.', false)}"></ul>
+    </section>
+    <section class="card" aria-labelledby="recent-submitted">
+      <div class="dashboard-section-title"><h2 id="recent-submitted">최근 상신한 내 문서</h2><a th:href="@{${myDocuments}}">내 문서</a></div>
+      <ul th:replace="~{fragments :: documentRows(${recentSubmitted}, '상신한 문서가 없습니다.', false)}"></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

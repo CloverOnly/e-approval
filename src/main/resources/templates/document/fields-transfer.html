@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+  <!-- 차변과 대변은 줄 수가 달라도 된다. 줄은 저마다 더하고 지운다 -->
+  <section class="personnel-section" aria-labelledby="transfer-debit">
+    <h3 id="transfer-debit">차변</h3>
+    <div data-lines>
+      <div class="line" th:each="row, s : *{rows}">
+        <label>계정과목 <input type="text" maxlength="50" list="accounts" th:field="*{rows[__${s.index}__].debit.accountName}" th:errorclass="bad"></label>
+        <label class="wide">적요 <input type="text" maxlength="100" th:field="*{rows[__${s.index}__].debit.description}" th:errorclass="bad"></label>
+        <label>금액 <input type="text" inputmode="numeric" data-number data-sum="debit" th:field="*{rows[__${s.index}__].debit.amount}" th:errorclass="bad"></label>
+        <button type="button" data-remove-line>지우기</button>
+      </div>
+    </div>
+    <button type="button" data-add-line>차변 한 줄 추가</button>
+  </section>
+  <section class="personnel-section" aria-labelledby="transfer-credit">
+    <h3 id="transfer-credit">대변</h3>
+    <div data-lines>
+      <div class="line" th:each="row, s : *{rows}">
+        <label>계정과목 <input type="text" maxlength="50" list="accounts" th:field="*{rows[__${s.index}__].credit.accountName}" th:errorclass="bad"></label>
+        <label class="wide">적요 <input type="text" maxlength="100" th:field="*{rows[__${s.index}__].credit.description}" th:errorclass="bad"></label>
+        <label>금액 <input type="text" inputmode="numeric" data-number data-sum="credit" th:field="*{rows[__${s.index}__].credit.amount}" th:errorclass="bad"></label>
+        <button type="button" data-remove-line>지우기</button>
+      </div>
+    </div>
+    <button type="button" data-add-line>대변 한 줄 추가</button>
+  </section>
+  <p class="sum"><span>차변 <span data-total="debit"></span></span><span>대변 <span data-total="credit"></span></span><span data-difference></span></p>
+</th:block>
+</body>
+</html>

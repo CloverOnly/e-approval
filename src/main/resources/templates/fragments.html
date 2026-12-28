@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - 파페리코'">파페리코</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/paper.css}">
+  <!-- 팝업 창이면 화면을 그리기 전에 표시해 메뉴가 잠깐 보였다 사라지지 않게 한다 (app.js의 openPopup) -->
+  <script>if (window.name.startsWith('popup-')) document.documentElement.classList.add('popup');</script>
+  <script defer th:src="@{/js/app.js}"></script>
+  <link rel="stylesheet" th:if="${settlementView}" th:href="@{/css/settlement.css}">
+  <script type="module" th:if="${settlementView}" th:src="@{/js/settlement.js}"></script>
+</head>
+<body>
+
+<!-- menu에는 지금 화면의 메뉴 이름을 넣는다 -->
+<header th:fragment="header(menu)" class="app-sidebar">
+    <a class="logo" th:href="@{/}"><span class="paper-mark" aria-hidden="true"></span>파페리코</a>
+    <nav aria-label="업무 메뉴" th:if="${me}">
+      <a th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}">홈</a>
+      <!-- 신청서와 전표는 모두 여기에 모은다. 가장 자주 쓰므로 늘 펼쳐 둔다 -->
+      <details open>
+        <summary>공통</summary>
+        <div class="sidebar-links">
+          <a th:each="t : ${menuTypes}" th:href="@{/documents/{t}(t=${t.path})}"
+             th:text="${t.label}" th:attr="aria-current=${menu == t.path ? 'page' : null}">휴가신청서</a>
+        </div>
+      </details>
+      <details th:open="${menu == 'mine' or menu == 'receipt' or menu == 'wait' or menu == 'done' or menu == 'all'}">
+        <summary>문서함</summary>
+        <div class="sidebar-links">
+          <a th:href="@{${me.ceo ? '/documents/mine' : '/documents'}}" th:attr="aria-current=${menu == 'mine' ? 'page' : null}">내 문서</a>
+          <a th:if="${me.receiver}" th:href="@{/receipts}" th:attr="aria-current=${menu == 'receipt' ? 'page' : null}">
+            접수함 <span class="sidebar-count" th:if="${receivingCount > 0}" th:text="${receivingCount}"></span></a>
+          <a th:if="${me.ceo}" th:href="@{/approvals}" th:attr="aria-current=${menu == 'wait' ? 'page' : null}">
+            결재할 문서 <span class="sidebar-count" th:if="${waitingCount > 0}" th:text="${waitingCount}"></span></a>
+          <a th:if="${me.ceo}" th:href="@{/approvals/done}" th:attr="aria-current=${menu == 'done' ? 'page' : null}">처리한 문서</a>
+          <a th:if="${me.ceo}" th:href="@{/documents}" th:attr="aria-current=${menu == 'all' ? 'page' : null}">전체 문서</a>
+        </div>
+      </details>
+      <details th:open="${menu == 'profile'}">
+        <summary>인사</summary>
+        <div class="sidebar-links">
+          <a th:href="@{/documents/leave#leave-balance}">내 연차</a>
+          <a th:href="@{/profile}" th:attr="aria-current=${menu == 'profile' ? 'page' : null}">내 인사카드</a>
+          <a th:if="${me.admin}" th:href="@{/admin#users}">연차 관리</a>
+          <a th:if="${me.admin}" th:href="@{/admin#holidays}">공휴일 관리</a>
+        </div>
+      </details>
+      <!-- 내 카드 내역은 누구나, 나머지는 회계 담당자와 관리자만 본다. 권한은 SecurityConfig에서도 막는다 -->
+      <details th:with="accountingMenus=${ {'accounts','counter-accounts','vendors','settlement','my-cards','cards','transactions','evidences','vouchers','periods','exports','accounting-settings','accounting-audit'} }"
+               th:open="${#arrays.contains(accountingMenus, menu)}">
+        <summary>회계관리</summary>
+        <div class="sidebar-links">
+          <a th:href="@{/accounting/my}" th:attr="aria-current=${menu == 'my-cards' ? 'page' : null}">내 카드 내역 <span class="sidebar-count" th:if="${cardMissingCount > 0}" th:text="${cardMissingCount}"></span></a>
+          <th:block th:if="${me.admin or me.accountant}">
+            <a th:href="@{/admin/accounts}" th:attr="aria-current=${menu == 'accounts' ? 'page' : null}">계정과목</a>
+            <a th:href="@{/admin/counter-accounts}" th:attr="aria-current=${menu == 'counter-accounts' ? 'page' : null}">상대과목</a>
+            <a th:href="@{/admin/vendors}" th:attr="aria-current=${menu == 'vendors' ? 'page' : null}">거래처</a>
+          </th:block>
+          <a th:if="${me.admin}" th:href="@{/accounting/cards}" th:attr="aria-current=${menu == 'cards' ? 'page' : null}">법인카드</a>
+          <th:block th:if="${me.accountant}">
+            <a th:href="@{/accounting/transactions}" th:attr="aria-current=${menu == 'transactions' ? 'page' : null}">카드 이용내역</a>
+            <a th:href="@{/accounting/evidences}" th:attr="aria-current=${menu == 'evidences' ? 'page' : null}">증빙자료</a>
+            <a th:href="@{/accounting/vouchers}" th:attr="aria-current=${menu == 'vouchers' ? 'page' : null}">회계전표</a>
+            <a th:href="@{/accounting/periods}" th:attr="aria-current=${menu == 'periods' ? 'page' : null}">월별 마감</a>
+            <a th:href="@{/accounting/exports}" th:attr="aria-current=${menu == 'exports' ? 'page' : null}">제출자료</a>
+            <a th:href="@{/accounting/settings}" th:attr="aria-current=${menu == 'accounting-settings' ? 'page' : null}">회계 설정</a>
+          </th:block>
+          <th:block th:if="${me.admin}">
+            <a th:href="@{/accounting/audit}" th:attr="aria-current=${menu == 'accounting-audit' ? 'page' : null}">회계 이력</a>
+            <a th:href="@{/admin/accounts(view='settlement')}" th:attr="aria-current=${menu == 'settlement' ? 'page' : null}">월 지출 정산</a>
+          </th:block>
+        </div>
+      </details>
+      <details th:if="${me.admin}" th:open="${menu == 'admin' or menu == 'line'}">
+        <summary>시스템 관리</summary>
+        <div class="sidebar-links">
+          <a th:href="@{/admin}" th:attr="aria-current=${menu == 'admin' ? 'page' : null}">사용자·권한</a>
+          <a th:href="@{/admin/lines}" th:attr="aria-current=${menu == 'line' ? 'page' : null}">결재라인</a>
+        </div>
+      </details>
+    </nav>
+    <div class="sidebar-account" th:if="${me}">
+      <a class="who" th:href="@{/profile}" th:text="${me.name + (me.positionName == null ? '' : ' ' + me.positionName)}">이름</a>
+      <form th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
+    </div>
+</header>
+
+<!-- 제목과 오른쪽 위 버튼 줄. buttons에는 document/buttons.html의 조각을 넣는다 -->
+<div th:fragment="titleBar(title, buttons)" class="title-bar">
+  <h1 th:text="${title}">출장신청서</h1>
+  <div class="title-buttons"><th:block th:replace="${buttons}"></th:block></div>
+</div>
+
+<th:block th:fragment="messages">
+  <p class="message" role="status" th:if="${message}" th:text="${message}"></p>
+  <p class="message error" role="alert" th:if="${error}" th:text="${error}"></p>
+</th:block>
+
+<!-- 문서 목록과 쪽 이동. path는 쪽을 옮길 때 쓸 주소다. -->
+<th:block th:fragment="documents(path, emptyText)">
+  <ul th:replace="~{fragments :: documentRows(${result.documents}, ${emptyText}, false)}"></ul>
+  <nav class="actions" aria-label="문서 목록 페이지" th:if="${search.page > 0 or result.hasNext}">
+    <a class="button" th:if="${search.page > 0}" th:href="@{${path}(type=${search.type?.path},status=${search.status?.name()},from=${search.from},to=${search.to},q=${search.q},page=${search.page - 1})}">이전</a>
+    <a class="button" th:if="${result.hasNext}" th:href="@{${path}(type=${search.type?.path},status=${search.status?.name()},from=${search.from},to=${search.to},q=${search.q},page=${search.page + 1})}">다음</a>
+  </nav>
+</th:block>
+
+<ul th:fragment="documentRows(items, emptyText, receiptQueue)" class="list document-list">
+    <li th:each="d : ${items}">
+      <a th:href="${receiptQueue} ? @{/receipts(id=${d.id})} : @{/documents/{id}(id=${d.id})}">
+        <span class="document-icon" aria-hidden="true"></span>
+        <span class="document-summary">
+          <span class="sub" th:text="${d.docType.label + ' · ' + d.writerName}"></span>
+          <b th:text="${#strings.isEmpty(d.title) ? '제목 없음' : d.title}"></b>
+          <span class="sub" th:text="${(d.docNo == null ? '번호 없음' : d.docNo) + (d.photoCount == 0 ? '' : ' · 사진 ' + d.photoCount + '장')}"></span>
+        </span>
+        <span class="document-meta">
+          <span th:replace="~{fragments :: statusBadge(${d.status})}"></span>
+          <span class="sub" th:text="${d.submittedAt == null ? fmt.shortDay(d.writtenOn) : fmt.minute(d.submittedAt)}"></span>
+          <span class="amount" th:if="${d.totalAmount != 0}" th:text="${fmt.won(d.totalAmount) + '원'}"></span>
+        </span>
+      </a>
+    </li>
+    <li class="empty" th:if="${#lists.isEmpty(items)}" th:text="${emptyText}"></li>
+</ul>
+
+<span th:fragment="statusBadge(status)" class="status status-badge" th:attr="data-status=${status.name()}"
+      th:text="${status.label}">결재 대기</span>
+
+<!-- 반려 사유를 받는 창. action에는 반려를 보낼 주소를 넣는다 -->
+<dialog th:fragment="rejectDialog(action)" id="reject-dialog" aria-labelledby="reject-title">
+  <form method="post" data-once th:action="${action}">
+    <h2 id="reject-title">반려 사유</h2>
+    <input type="hidden" name="version" th:value="${document.version}">
+    <label>직원에게 그대로 보입니다. <textarea name="reason" maxlength="500" rows="3" required></textarea></label>
+    <div class="actions"><button class="danger" type="submit">반려하기</button><button type="button" data-close>닫기</button></div>
+  </form>
+</dialog>
+
+<!-- 서명판. 여는 버튼에 data-sign="서명을 담아 보낼 form의 id"를 넣는다. -->
+<dialog th:fragment="signaturePad" id="sign-dialog" aria-labelledby="sign-title">
+  <h2 id="sign-title">서명 등록</h2>
+  <p class="sub">손가락이나 마우스로 서명하세요.</p>
+  <canvas id="sign-canvas" width="1000" height="400" aria-label="서명 그리는 곳"></canvas>
+  <p class="error" id="sign-error" role="alert"></p>
+  <div class="actions">
+    <button class="primary" type="button" id="sign-ok">이 서명 사용</button>
+    <button type="button" id="sign-clear">다시 그리기</button>
+    <button type="button" data-close>닫기</button>
+  </div>
+</dialog>
+</body>
+</html>

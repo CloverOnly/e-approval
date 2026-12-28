@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 문서 상세와 접수 화면에서 전표에 연결된 카드 내역과 영수증을 보여준다. document와 cardVoucher가 필요하다 -->
+<section th:fragment="section" class="card" th:if="${cardVoucher != null}" aria-labelledby="card-voucher-title">
+  <div class="dashboard-section-title"><h2 id="card-voucher-title" th:text="${cardVoucher.reversal ? '취소하는 카드 사용내역' : '연결된 카드 사용내역'}"></h2>
+    <a target="_blank" rel="noopener" th:href="@{/documents/{id}/bundle(id=${document.id})}">전표와 영수증 한 번에 보기 (PDF)</a></div>
+  <p th:if="${cardVoucher.relatedDocumentId != null}"><a th:href="@{/documents/{id}(id=${cardVoucher.relatedDocumentId})}" th:text="${cardVoucher.reversal ? '원래 전표 보기' : '취소 전표 보기'}"></a></p>
+  <p th:if="${!cardVoucher.transactions.isEmpty()}" th:text="${cardVoucher.transactions.size() + '건 · ' + fmt.money(cardVoucher.total)}"></p>
+  <ul class="list" th:if="${!cardVoucher.transactions.isEmpty()}">
+    <li class="history-line" th:each="t : ${cardVoucher.transactions}">
+      <b><a th:if="${me.accountant}" th:href="@{/accounting/transactions/{id}(id=${t.id})}" th:text="${t.merchantName ?: '가맹점 없음'}"></a>
+        <th:block th:unless="${me.accountant}" th:text="${t.merchantName ?: '가맹점 없음'}"></th:block></b>
+      <span th:text="${fmt.money(t.amount) + (t.canceled ? ' · ' + t.kind.label : '')}"></span>
+      <span class="sub" th:text="${fmt.shortDay(t.usedOn) + ' · ' + (t.userName ?: '사용자 미지정') + (t.purpose == null ? '' : ' · ' + t.purpose)}"></span>
+      <span class="full-row evidence-links">
+        <a class="button" target="_blank" rel="noopener" th:each="e : ${cardVoucher.evidences.get(t.id)}" th:href="@{/documents/{d}/evidences/{e}(d=${document.id},e=${e.id})}" th:text="${e.kind.label + ' 보기'}"></a>
+        <span class="hot" th:if="${t.evidenceNeeded and t.evidenceCount == 0}" th:text="${t.lostReason == null ? '영수증 없음' : '분실 사유: ' + t.lostReason}"></span>
+      </span>
+    </li>
+  </ul>
+  <p class="sub">전자결재 전표는 세법상 적격증빙이 아닙니다.</p>
+</section>
+</body>
+</html>

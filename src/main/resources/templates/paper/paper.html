@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 화면용: 알림 문구와 종이를 함께 그린다 -->
+<div th:fragment="screen">
+  <p class="notice" th:each="notice : ${paper.form.notices()}" th:text="${notice}"></p>
+  <th:block th:replace="~{:: sheets}"></th:block>
+</div>
+
+<th:block th:fragment="sheets">
+<div class="sheet" th:with="d=${paper.document}, f=${paper.form}, voucher=${paper.document.docType.voucher}">
+<div class="a4">
+  <div class="top-line">
+    <div class="unapproved" th:if="${paper.unapprovedMark}">미승인</div>
+    <!-- 접수자 수만큼 칸이 늘어난다. 신청자 서명은 받지 않는다 -->
+    <table class="sign" th:style="${'width:' + (40 + 105 * paper.signs.size()) + 'px'}">
+      <colgroup><col style="width:40px"/><col style="width:105px" th:each="s : ${paper.signs}"/></colgroup>
+      <tr><th rowspan="3">결<br/>재</th><th th:each="s : ${paper.signs}" th:text="${s.title}">접수자</th></tr>
+      <tr><td th:each="s : ${paper.signs}"><img th:alt="${s.title + ' 서명'}" th:if="${s.image != null}" th:src="${s.image.src}" th:style="${s.image.style()}"/><span th:if="${s.rejected}">반려</span></td></tr>
+      <tr><td class="d" th:each="s : ${paper.signs}" th:text="${s.signedAt == null ? '' : fmt.shortDay(s.signedAt)}"></td></tr>
+    </table>
+  </div>
+  <h2 th:text="${d.docType.label}">출장신청서</h2>
+  <table>
+    <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+    <tr><th>문서번호</th><td th:text="${d.docNo}"></td><th>작성일</th><td th:text="${fmt.longDay(d.writtenOn)}"></td></tr>
+    <tr><th>성명</th><td th:text="${d.writerName}"></td><th>직위</th><td th:text="${d.writerPosition}"></td></tr>
+  </table>
+
+  <th:block th:switch="${d.docType.path}">
+  <th:block th:case="'trip'">
+    <table>
+      <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+      <tr><th>출장기간</th><td colspan="3" th:text="${fmt.period(f.startDate, f.endDate) + fmt.nights(f.startDate, f.endDate)}"></td></tr>
+      <tr><th>출장지</th><td th:text="${f.destination}"></td><th>방문처</th><td th:text="${f.visitPlace}"></td></tr>
+      <tr><th>동행자</th><td th:text="${f.companions}"></td><th>교통수단</th><td th:text="${f.transport}"></td></tr>
+      <tr><th>출장목적</th><td colspan="3" style="height:44px" th:text="${f.purpose}"></td></tr>
+      <tr><th>일정 및<br/>업무내용</th><td class="tall" colspan="3" style="height:110px" th:text="${f.plan}"></td></tr>
+    </table>
+    <table>
+      <colgroup><col style="width:20%"/><col style="width:28%"/><col style="width:52%"/></colgroup>
+      <tr><th>항목</th><th>금액(원)</th><th>산출 내역</th></tr>
+      <tr th:each="line : ${fmt.pad(f.expenses, 4)}"><td class="c" th:text="${line == null ? fmt.blank() : line?.itemName}"></td><td class="n" th:text="${fmt.won(line?.amount)}"></td><td th:text="${line?.note}"></td></tr>
+      <tr><th>합계</th><td class="n"><b th:text="${fmt.won(f.total)}"></b></td><td></td></tr>
+    </table>
+  </th:block>
+
+  <th:block th:case="'leave'">
+    <table th:with="k=${f.kind.name()}">
+      <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+      <tr><th>휴가종류</th><td colspan="3"><span th:text="${fmt.check(k == 'ANNUAL', '연차') + '    ' + fmt.check(k == 'AM_HALF', '오전 반차') + '    ' + fmt.check(k == 'PM_HALF', '오후 반차')}"></span><br/><span th:text="${fmt.check(k == 'CONDOLENCE', '경조') + '    ' + fmt.check(k == 'SICK', '병가') + '    ' + fmt.check(k == 'OTHER', '기타')}"></span></td></tr>
+      <tr><th>휴가기간</th><td colspan="3" th:text="${f.startDate == null ? '' : fmt.period(f.startDate, f.endDate) + '   (총 ' + fmt.days(f.days) + ')'}"></td></tr>
+      <tr><th>사유</th><td class="tall" colspan="3" style="height:120px" th:text="${f.reason}"></td></tr>
+      <tr><th>업무 대행자</th><td th:text="${f.substitute}"></td><th>비상연락처</th><td th:text="${f.contact}"></td></tr>
+    </table>
+    <table>
+      <tr><th>총 연차</th><th>사용한 연차</th><th>이번 신청</th><th>남는 연차</th></tr>
+      <tr><td class="c" th:text="${fmt.days(f.grantedDays)}"></td><td class="c" th:text="${fmt.days(f.usedDays)}"></td><td class="c" th:text="${fmt.days(f.deductedDays)}"></td><td class="c" th:text="${fmt.days(f.remainingDays)}"></td></tr>
+    </table>
+  </th:block>
+
+  <th:block th:case="'purchase'">
+    <table th:with="m=${f.payMethod?.name()}">
+      <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+      <tr><th>구매처</th><td th:text="${f.shop}"></td><th>희망 납기</th><td th:text="${fmt.longDay(f.dueDate)}"></td></tr>
+      <tr><th>결제방법</th><td colspan="3" th:text="${fmt.check(m == 'CORPORATE_CARD', '법인카드') + '    ' + fmt.check(m == 'TRANSFER', '계좌이체') + '    ' + fmt.check(m == 'OTHER', '기타')}"></td></tr>
+      <tr><th>구매사유</th><td class="tall" colspan="3" style="height:76px" th:text="${f.reason}"></td></tr>
+    </table>
+    <table>
+      <colgroup><col style="width:8%"/><col style="width:27%"/><col style="width:22%"/><col style="width:9%"/><col style="width:16%"/><col style="width:18%"/></colgroup>
+      <tr><th>번호</th><th>품명</th><th>규격</th><th>수량</th><th>단가(원)</th><th>금액(원)</th></tr>
+      <tr th:each="item, s : ${fmt.pad(f.items, 6)}"><td class="c" th:text="${s.count}"></td><td th:text="${item?.itemName}"></td><td th:text="${item?.spec}"></td><td class="c" th:text="${fmt.won(item?.quantity)}"></td><td class="n" th:text="${fmt.won(item?.unitPrice)}"></td><td class="n" th:text="${fmt.won(item?.amount)}"></td></tr>
+      <tr><th colspan="5">합계</th><td class="n"><b th:text="${fmt.won(f.total)}"></b></td></tr>
+    </table>
+    <table>
+      <colgroup><col style="width:16%"/><col style="width:84%"/></colgroup>
+      <tr><th>비고</th><td style="height:44px" th:text="${f.memo}"></td></tr>
+    </table>
+  </th:block>
+
+  <th:block th:case="'payment'">
+    <table>
+      <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+      <tr><th>계정과목</th><td th:text="${f.accountName}"></td><th>지급처</th><td th:text="${f.payee}"></td></tr>
+    </table>
+    <table>
+      <colgroup><col style="width:22%"/><col style="width:56%"/><col style="width:22%"/></colgroup>
+      <tr><th>상대과목</th><th>적요</th><th>금액(원)</th></tr>
+      <tr th:each="line : ${fmt.pad(f.lines, 5)}"><td th:text="${line == null ? fmt.blank() : line?.accountName}"></td><td th:text="${line?.description}"></td><td class="n" th:text="${fmt.won(line?.amount)}"></td></tr>
+      <tr><th colspan="2">합계</th><td class="n"><b th:text="${fmt.won(f.total)}"></b></td></tr>
+    </table>
+  </th:block>
+
+  <th:block th:case="'transfer'">
+    <table>
+      <colgroup><col style="width:15%"/><col style="width:18%"/><col style="width:17%"/><col style="width:15%"/><col style="width:18%"/><col style="width:17%"/></colgroup>
+      <tr><th colspan="3">차변</th><th colspan="3">대변</th></tr>
+      <tr><th>계정과목</th><th>적요</th><th>금액(원)</th><th>계정과목</th><th>적요</th><th>금액(원)</th></tr>
+      <tr th:each="row : ${fmt.pad(f.rows, 5)}"><td th:text="${row == null ? fmt.blank() : row?.debit?.accountName}"></td><td th:text="${row?.debit?.description}"></td><td class="n" th:text="${fmt.won(row?.debit?.amount)}"></td><td th:text="${row?.credit?.accountName}"></td><td th:text="${row?.credit?.description}"></td><td class="n" th:text="${fmt.won(row?.credit?.amount)}"></td></tr>
+      <tr><th colspan="2">합계</th><td class="n"><b th:text="${fmt.won(f.total)}"></b></td><th colspan="2">합계</th><td class="n"><b th:text="${fmt.won(f.creditTotal)}"></b></td></tr>
+    </table>
+  </th:block>
+  </th:block>
+
+  <th:block th:unless="${#lists.isEmpty(paper.inlineRows)}">
+    <p><b>증빙</b></p>
+    <table class="pics">
+      <tr th:each="row : ${paper.inlineRows}"><td style="height:268px" th:each="image : ${fmt.pad(row, 2)}"><img alt="증빙 사진" th:if="${image != null}" th:src="${image.src}" th:style="${image.style()}"/></td></tr>
+    </table>
+  </th:block>
+
+  <th:block th:unless="${voucher}">
+    <p class="end" th:text="${'위와 같이 ' + d.docType.object + ' 신청하오니 승인하여 주시기 바랍니다.'}"></p>
+    <p class="end" th:text="${fmt.longDay(d.writtenOn)}"></p>
+    <p class="end" th:text="${'신청인   ' + d.writerName}"></p>
+  </th:block>
+  <p class="end"><b th:text="${paper.companyName}"></b></p>
+  <p class="log" th:if="${d.docNo != null}">파페리코 기록 | <span th:text="${d.docNo}"></span><th:block th:if="${d.submittedAt != null}"> | 신청 <span th:text="${d.writerName + ' ' + fmt.minute(d.submittedAt)}"></span></th:block> | <span th:text="${paper.decision == null ? '결재 전' : d.status.label + ' ' + paper.decision.approverName + ' ' + fmt.minute(paper.decision.decidedAt)}"></span></p>
+</div>
+</div>
+
+<div class="sheet" th:each="page : ${paper.photoPages}">
+<div class="a4">
+  <h2 class="photos">증빙 사진</h2>
+  <p class="log" style="margin:0 0 14px" th:text="${(paper.document.docNo == null ? '' : paper.document.docNo + ' ') + paper.document.docType.label}"></p>
+  <table class="pics">
+    <tr th:each="row : ${page}"><td style="height:456px" th:each="image : ${fmt.pad(row, 2)}"><img alt="증빙 사진" th:if="${image != null}" th:src="${image.src}" th:style="${image.style()}"/></td></tr>
+  </table>
+</div>
+</div>
+</th:block>
+</body>
+</html>

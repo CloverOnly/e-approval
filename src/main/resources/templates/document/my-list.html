@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${type.label})}"></head>
+<body>
+<header th:replace="~{fragments :: header(${type.path})}"></header>
+<main class="wrap">
+  <div data-popup-list>
+    <div th:replace="~{fragments :: titleBar(${type.label}, ~{document/buttons :: list})}"></div>
+    <th:block th:replace="~{fragments :: messages}"></th:block>
+    <section id="leave-balance" class="card leave-balance" th:if="${leaveBalance != null}" aria-labelledby="leave-balance-title">
+      <h2 id="leave-balance-title" th:text="${leaveYear + '년 내 연차'}">내 연차</h2>
+      <dl>
+        <div><dt>부여</dt><dd th:text="${fmt.days(leaveBalance.grantedDays)}"></dd></div>
+        <div><dt>사용</dt><dd th:text="${fmt.days(leaveBalance.usedDays)}"></dd></div>
+        <div><dt>처리 대기</dt><dd th:text="${fmt.days(leaveBalance.pendingDays)}"></dd></div>
+        <div><dt>잔여</dt><dd th:text="${fmt.days(leaveBalance.remainingDays)}"></dd></div>
+      </dl>
+    </section>
+    <p class="sub">내가 신청한 목록입니다. 임시저장한 문서도 함께 나옵니다.</p>
+    <th:block th:replace="~{fragments :: documents(${'/documents/' + type.path}, '신청한 문서가 없습니다.')}"></th:block>
+  </div>
+</main>
+</body>
+</html>

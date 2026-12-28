@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.statement.StatementMapper">
+
+    <sql id="columns">
+        s.id, s.issuer, s.original_name, s.stored_name, s.sha256, s.status, s.mapping::text AS mapping, s.declared_total,
+        s.imported_total, s.imported_count, s.skip_reason, s.uploaded_by, s.uploaded_at,
+        (SELECT u.name FROM users u WHERE u.id = s.uploaded_by) AS uploader_name
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO card_statements (issuer, original_name, stored_name, sha256, mapping, declared_total, uploaded_by)
+        VALUES (#{issuer}, #{originalName}, #{storedName}, #{sha256}, #{mapping}::jsonb, #{declaredTotal}, #{uploadedBy})
+    </insert>
+
+    <insert id="insertRow">
+        INSERT INTO card_statement_rows (statement_id, row_no, cells) VALUES (#{statementId}, #{rowNo}, #{cells}::jsonb)
+    </insert>
+
+    <select id="findAll" resultType="com.company.approval.corpcard.statement.CardStatement">
+        SELECT <include refid="columns"/>
+          FROM card_statements s
+         WHERE s.status &lt;&gt; 'CANCELED'
+         ORDER BY s.id DESC
+         LIMIT 200
+    </select>
+
+    <select id="findById" resultType="com.company.approval.corpcard.statement.CardStatement">
+        SELECT <include refid="columns"/> FROM card_statements s WHERE s.id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.company.approval.corpcard.statement.CardStatement">
+        SELECT <include refid="columns"/> FROM card_statements s WHERE s.id = #{id} FOR UPDATE
+    </select>
+
+    <select id="findImported" resultType="com.company.approval.corpcard.statement.CardStatement">
+        SELECT <include refid="columns"/> FROM card_statements s WHERE s.sha256 = #{sha256} AND s.status = 'IMPORTED'
+    </select>
+
+    <select id="findRows" resultType="com.company.approval.corpcard.statement.StatementMapper$RawRow">
+        SELECT row_no, cells::text AS cells, result, message FROM card_statement_rows
+         WHERE statement_id = #{statementId} ORDER BY row_no
+    </select>
+
+    <update id="updateMapping">
+        UPDATE card_statements SET mapping = #{mapping}::jsonb, declared_total = #{declaredTotal} WHERE id = #{id}
+    </update>
+
+    <update id="updateDeclaredTotal">
+        UPDATE card_statements SET declared_total = #{declaredTotal} WHERE id = #{id}
+    </update>
+
+    <update id="updateRow">
+        UPDATE card_statement_rows SET result = #{result}, message = #{message}
+         WHERE statement_id = #{statementId} AND row_no = #{rowNo}
+    </update>
+
+    <update id="finish">
+        UPDATE card_statements
+           SET status = 'IMPORTED', imported_total = #{total}, imported_count = #{count}, skip_reason = #{skipReason},
+               imported_at = now()
+         WHERE id = #{id}
+    </update>
+
+    <update id="cancel">
+        UPDATE card_statements SET status = 'CANCELED' WHERE id = #{id}
+    </update>
+
+    <select id="countTouched" resultType="int">
+        SELECT count(*) FROM card_transactions t
+         WHERE t.statement_id = #{statementId}
+           AND (t.version &gt; 0
+                OR EXISTS (SELECT 1 FROM evidences e WHERE e.transaction_id = t.id)
+                OR EXISTS (SELECT 1 FROM evidence_requests r WHERE r.transaction_id = t.id)
+                OR EXISTS (SELECT 1 FROM card_voucher_links l WHERE l.transaction_id = t.id)
+                OR EXISTS (SELECT 1 FROM card_transactions o WHERE o.original_id = t.id AND o.statement_id &lt;&gt; t.statement_id))
+    </select>
+
+    <select id="findFormat" resultType="string">
+        SELECT mapping::text FROM statement_formats WHERE issuer = #{issuer}
+    </select>
+
+    <insert id="saveFormat">
+        INSERT INTO statement_formats (issuer, mapping) VALUES (#{issuer}, #{mapping}::jsonb)
+        ON CONFLICT (issuer) DO UPDATE SET mapping = EXCLUDED.mapping, updated_at = now()
+    </insert>
+</mapper>

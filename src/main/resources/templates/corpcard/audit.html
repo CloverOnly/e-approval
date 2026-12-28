@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('회계 이력')}"></head>
+<body>
+<header th:replace="~{fragments :: header('accounting-audit')}"></header>
+<main class="wrap">
+  <h1>회계 이력</h1>
+  <form class="search" method="get" th:action="@{/accounting/audit}"><label>대상 <select name="type"><option value="">전체</option>
+    <option th:each="t : ${types}" th:value="${t.key}" th:text="${t.value}" th:selected="${t.key == type}"></option></select></label><button type="submit">찾기</button></form>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="회계 이력 표"><table class="table">
+    <thead><tr><th scope="col">때</th><th scope="col">사람</th><th scope="col">대상</th><th scope="col">한 일</th><th scope="col">이전</th><th scope="col">이후</th><th scope="col">사유</th></tr></thead>
+    <tbody><tr th:each="l : ${logs}"><td class="nowrap" th:text="${fmt.minute(l.createdAt)}"></td><td th:text="${l.userName}"></td>
+        <td class="nowrap" th:text="${types.get(l.entityType) + ' ' + l.entityId}"></td><td th:text="${l.action}"></td><td th:text="${l.beforeData}"></td><td th:text="${l.afterData}"></td><td th:text="${l.reason}"></td></tr>
+      <tr th:if="${#lists.isEmpty(logs)}"><td class="empty" colspan="7">이력이 없습니다.</td></tr></tbody></table></div>
+  <nav class="actions" aria-label="쪽 이동"><a class="button" th:if="${page > 0}" th:href="@{/accounting/audit(type=${type},page=${page - 1})}">이전</a>
+    <a class="button" th:if="${hasNext}" th:href="@{/accounting/audit(type=${type},page=${page + 1})}">다음</a></nav>
+</main>
+</body>
+</html>

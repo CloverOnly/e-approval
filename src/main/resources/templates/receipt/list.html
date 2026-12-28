@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('접수')}"></head>
+<body>
+<header th:replace="~{fragments :: header('receipt')}"></header>
+<main class="wrap">
+  <h1>접수</h1>
+  <form class="search" method="get" th:action="@{/receipts}">
+    <label class="wide">찾기 <input type="search" name="q" placeholder="이름, 내용, 문서번호" th:value="${search.q}"></label>
+    <label>신청서
+      <select name="type"><option value="">전체</option><option th:each="t : ${types}" th:value="${t.path}" th:text="${t.label}" th:selected="${t == search.type}"></option></select></label>
+    <label>접수한 문서
+      <select name="status">
+        <option value="">결재 진행 중</option>
+        <option value="APPROVED" th:selected="${search.status?.name() == 'APPROVED'}">승인</option>
+        <option value="REJECTED" th:selected="${search.status?.name() == 'REJECTED'}">반려</option>
+      </select></label>
+    <label>작성일부터 <input type="date" name="from" th:value="${search.from}"></label>
+    <label>까지 <input type="date" name="to" th:value="${search.to}"></label>
+    <button class="primary" type="submit">조회</button>
+  </form>
+
+  <div class="receipt-layout">
+    <div>
+      <section>
+        <h2>신청 중</h2>
+        <p class="sub">작성일 조건과 상관없이 모두 보입니다.</p>
+        <ul th:replace="~{:: items(${waiting}, '접수할 문서가 없습니다.')}"></ul>
+      </section>
+      <section>
+        <h2 th:text="${search.status == null ? '결재 진행 중' : '접수한 문서 · ' + search.status.label}">결재 진행 중</h2>
+        <ul th:replace="~{:: items(${progress}, '해당하는 문서가 없습니다.')}"></ul>
+      </section>
+    </div>
+
+    <div id="selected">
+      <th:block th:if="${document == null}">
+        <th:block th:replace="~{fragments :: messages}"></th:block>
+        <p class="empty sub">목록에서 문서를 고르면 여기에 보입니다.</p>
+      </th:block>
+      <th:block th:if="${document != null}">
+        <div th:replace="~{fragments :: titleBar(${document.docType.label}, ~{document/buttons :: receive})}"></div>
+        <th:block th:replace="~{fragments :: messages}"></th:block>
+        <section th:replace="~{corpcard/document-part :: section}"></section>
+        <div class="papers" data-view><th:block th:replace="~{paper/paper :: screen}"></th:block></div>
+
+        <!-- 신청자가 입력한 모습. 보기만 하고 고칠 수 없다 -->
+        <div class="read-form card form-card" data-view hidden>
+          <fieldset disabled th:object="${form}">
+            <div class="grid">
+              <label>성명 <input type="text" th:value="${document.writerName}"></label>
+              <label>직위 <input type="text" th:value="${document.writerPosition}"></label>
+              <label class="full"><span th:text="${document.docType.voucher} ? '전표일자' : '작성일'">작성일</span>
+                <input type="date" th:value="${document.writtenOn}"></label>
+            </div>
+            <th:block th:insert="~{__${'document/fields-' + document.docType.path}__ :: fields}"></th:block>
+          </fieldset>
+          <th:block th:unless="${#lists.isEmpty(photos)}">
+            <h2>영수증, 견적서 사진</h2>
+            <div class="photos">
+              <a th:each="p : ${photos}" target="_blank" th:href="@{/documents/{d}/photos/{p}(d=${p.documentId},p=${p.id})}"><img th:src="@{/documents/{d}/photos/{p}(d=${p.documentId},p=${p.id})}" th:alt="${p.originalName}"></a>
+            </div>
+          </th:block>
+        </div>
+      </th:block>
+    </div>
+  </div>
+</main>
+
+<th:block th:if="${document != null and canReceive}">
+  <dialog th:replace="~{fragments :: rejectDialog(@{/receipts/{id}/reject(id=${document.id})})}"></dialog>
+  <dialog th:replace="~{fragments :: signaturePad}"></dialog>
+</th:block>
+
+<!-- 왼쪽 목록. 조회 조건을 그대로 두고 오른쪽 문서만 바꾼다 -->
+<ul th:fragment="items(page, emptyText)" th:remove="${page == null} ? all : none" class="list">
+  <li th:each="d : ${page?.documents}">
+    <a th:href="@{/receipts(id=${d.id},q=${search.q},type=${search.type?.path},status=${search.status},from=${search.from},to=${search.to})}"
+       th:attr="aria-current=${document != null and document.id == d.id ? 'true' : null}">
+      <b th:text="${d.docType.label}"></b>
+      <span th:replace="~{fragments :: statusBadge(${d.status})}"></span>
+      <span class="full" th:text="${d.writerName + ' · ' + d.title}"></span>
+      <span class="sub full" th:text="${d.docNo + ' · ' + fmt.minute(d.submittedAt)}"></span>
+    </a>
+  </li>
+  <li class="empty" th:if="${#lists.isEmpty(page?.documents)}" th:text="${emptyText}"></li>
+  <li class="sub" th:if="${page?.hasNext}">최근 20건만 보입니다. 위의 조회 조건으로 좁혀주세요.</li>
+</ul>
+</body>
+</html>

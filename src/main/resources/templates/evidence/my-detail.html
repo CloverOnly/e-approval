@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('내 카드 내역')}"></head>
+<body>
+<header th:replace="~{fragments :: header('my-cards')}"></header>
+<main class="wrap" th:with="closed=${t.locked or t.evidenceStatus.name() == 'REVIEWED'}"><div class="narrow">
+  <div class="title-bar"><h1 th:text="${t.merchantName ?: '가맹점 없음'}"></h1>
+    <div class="title-buttons"><a class="button" th:href="@{/accounting/my}">목록</a></div></div>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p><b class="total" th:text="${fmt.money(t.amount)}"></b><span class="sub" th:text="${fmt.day(t.usedOn) + ' · ' + t.cardLabel + (t.canceled ? ' · ' + t.kind.label : '')}"></span></p>
+  <p class="message error" th:if="${t.requestKind != null}" th:text="${t.requestMessage ?: '영수증을 올려주세요.'}"></p>
+  <p class="message" th:if="${closed}">검토나 결재가 진행되어 고칠 수 없습니다. 고쳐야 하면 회계 담당자에게 알려주세요.</p>
+
+  <section class="card">
+    <h2>영수증 <span th:replace="~{corpcard/parts :: evidenceBadge(${t})}"></span></h2>
+    <p th:if="${t.lostReason != null}" th:text="${'분실 사유: ' + t.lostReason}"></p>
+    <ul th:replace="~{corpcard/parts :: evidences(${evidences}, ${!closed})}"></ul>
+    <form class="spaced" method="post" enctype="multipart/form-data" data-once data-upload th:unless="${closed}" th:action="@{/accounting/my/{id}/evidences(id=${t.id})}">
+      <div class="stack">
+        <label>종류 <select name="kind"><option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.label}"></option></select></label>
+        <label>카메라로 찍기 <input type="file" name="files" accept="image/jpeg,image/png" capture="environment"></label>
+        <label>사진첩·PDF에서 고르기 <input type="file" name="files" multiple accept="image/jpeg,image/png,application/pdf"></label>
+      </div>
+      <div class="photos" data-upload-preview></div>
+      <p class="error" role="alert" data-upload-error></p>
+      <div class="actions"><button class="primary" type="submit">영수증 올리기</button></div>
+    </form>
+    <details th:if="${!closed and #lists.isEmpty(evidences)}"><summary>영수증을 잃어버렸나요?</summary>
+      <form method="post" data-once th:action="@{/accounting/my/{id}/lost(id=${t.id})}">
+        <label>분실 사유 <textarea name="reason" rows="2" maxlength="500" required th:text="${t.lostReason}"></textarea></label>
+        <div class="actions"><button type="submit">분실 사유 등록</button></div>
+      </form></details>
+  </section>
+
+  <section class="card">
+    <h2>사용 내용</h2>
+    <form method="post" data-once th:action="@{/accounting/my/{id}(id=${t.id})}">
+      <input type="hidden" name="version" th:value="${t.version}">
+      <fieldset class="plain" th:disabled="${closed}">
+        <div class="stack">
+          <label>사용 목적 <input type="text" name="purpose" maxlength="200" placeholder="예: 거래처 점심 미팅 3명" th:value="${t.purpose}"></label>
+          <label>거래처 <input type="text" name="vendorName" maxlength="100" list="vendor-names" th:value="${t.vendorName}"></label>
+          <label>계정과목 (모르면 비워 두세요) <select name="accountName"><option value="">모름</option>
+            <option th:each="a : ${accounts}" th:value="${a.name}" th:text="${a.name}" th:selected="${a.name == t.accountName}"></option></select></label>
+        </div>
+        <datalist id="vendor-names"><option th:each="n : ${vendorNames}" th:value="${n}"></option></datalist>
+        <div class="actions"><button class="primary" type="submit">저장</button></div>
+      </fieldset>
+    </form>
+  </section>
+</div></main>
+</body>
+</html>

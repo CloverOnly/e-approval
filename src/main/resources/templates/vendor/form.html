@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:with="title=${vendor.id == null ? '거래처 등록' : '거래처 수정'}">
+<head th:replace="~{fragments :: head(${title})}"></head>
+<body>
+<header th:replace="~{fragments :: header('vendors')}"></header>
+<main class="wrap">
+  <div>
+    <div class="title-bar">
+      <h1 th:text="${title}">거래처 등록</h1>
+      <div class="title-buttons">
+        <a class="button" th:href="@{/admin/vendors}">목록으로</a>
+        <button class="danger" type="button" data-open="delete-dialog" th:if="${vendor.id != null}">지우기</button>
+        <button class="primary" type="submit" form="vendor-form">저장</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <form id="vendor-form" method="post" data-once th:object="${vendor}"
+            th:action="${vendor.id == null} ? @{/admin/vendors} : @{/admin/vendors/{id}(id=${vendor.id})}">
+        <div class="message error" role="alert" th:if="${#fields.hasErrors('*')}">
+          <p>아래 내용을 고쳐주세요.</p>
+          <ul><li th:each="e : ${#sets.toSet(#fields.errors('*'))}" th:text="${e}"></li></ul>
+        </div>
+
+        <h2>기본 정보</h2>
+        <div class="grid three">
+          <label>거래처 이름 <b>필수</b> <input type="text" required maxlength="100" th:field="*{name}" th:errorclass="bad"></label>
+          <label>사업자등록번호 <input type="text" inputmode="numeric" maxlength="12" placeholder="000-00-00000" th:field="*{businessNo}" th:errorclass="bad"></label>
+          <label>대표자 <input type="text" maxlength="50" th:field="*{ceoName}" th:errorclass="bad"></label>
+          <label>업태 <input type="text" maxlength="50" placeholder="예: 도소매" th:field="*{businessType}" th:errorclass="bad"></label>
+          <label>종목 <input type="text" maxlength="100" placeholder="예: 사무용품" th:field="*{businessItem}" th:errorclass="bad"></label>
+          <label class="full">주소 <input type="text" maxlength="200" th:field="*{address}" th:errorclass="bad"></label>
+        </div>
+
+        <h2>연락처</h2>
+        <div class="grid three">
+          <label>대표 전화 <input type="tel" maxlength="20" th:field="*{phone}" th:errorclass="bad"></label>
+          <label>팩스 <input type="tel" maxlength="20" th:field="*{fax}" th:errorclass="bad"></label>
+          <label>이메일 <input type="email" maxlength="100" th:field="*{email}" th:errorclass="bad"></label>
+          <label>담당자 <input type="text" maxlength="50" th:field="*{managerName}" th:errorclass="bad"></label>
+          <label>담당자 연락처 <input type="tel" maxlength="20" th:field="*{managerPhone}" th:errorclass="bad"></label>
+        </div>
+
+        <h2>입금 계좌</h2>
+        <div class="grid three">
+          <label>은행 <input type="text" maxlength="30" th:field="*{bankName}" th:errorclass="bad"></label>
+          <label>계좌번호 <input type="text" inputmode="numeric" maxlength="30" th:field="*{accountNo}" th:errorclass="bad"></label>
+          <label>예금주 <input type="text" maxlength="50" th:field="*{accountHolder}" th:errorclass="bad"></label>
+        </div>
+
+        <h2>메모</h2>
+        <textarea maxlength="500" rows="3" aria-label="메모" th:field="*{memo}" th:errorclass="bad"></textarea>
+      </form>
+    </section>
+  </div>
+</main>
+<dialog id="delete-dialog" aria-labelledby="delete-title" th:if="${vendor.id != null}">
+  <form method="post" data-once th:action="@{/admin/vendors/{id}/delete(id=${vendor.id})}">
+    <h2 id="delete-title">이 거래처를 지울까요?</h2>
+    <p>등록한 연락처와 계좌가 모두 지워지고 되돌릴 수 없습니다. 이미 쓴 문서는 그대로입니다.</p>
+    <div class="actions"><button class="danger" type="submit">지우기</button><button type="button" data-close>닫기</button></div>
+  </form>
+</dialog>
+</body>
+</html>

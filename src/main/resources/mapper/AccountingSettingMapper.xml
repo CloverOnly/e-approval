@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.AccountingSettingMapper">
+
+    <select id="findAll" resultType="com.company.approval.corpcard.AccountingSettingMapper$Value">
+        SELECT setting_key, setting_value FROM accounting_settings
+    </select>
+
+    <insert id="save">
+        INSERT INTO accounting_settings (setting_key, setting_value) VALUES (#{key}, #{value})
+        ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM accounting_settings WHERE setting_key = #{key}
+    </delete>
+
+    <select id="findTaxDefaults" resultType="com.company.approval.corpcard.AccountingSettingMapper$TaxDefault">
+        SELECT account_name, vat_status FROM account_tax_defaults ORDER BY account_name
+    </select>
+
+    <insert id="saveTaxDefault">
+        INSERT INTO account_tax_defaults (account_name, vat_status) VALUES (#{accountName}, #{vatStatus})
+        ON CONFLICT (account_name) DO UPDATE SET vat_status = EXCLUDED.vat_status
+    </insert>
+
+    <delete id="deleteTaxDefault">
+        DELETE FROM account_tax_defaults WHERE account_name = #{accountName}
+    </delete>
+</mapper>

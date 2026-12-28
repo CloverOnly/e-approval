@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:with="settlementView=${kind.path == 'accounts' and param.view != null and param.view[0] == 'settlement'}">
+<head th:replace="~{fragments :: head(${settlementView ? '월 지출 정산' : kind.label})}"></head>
+<body th:classappend="${settlementView ? 'settlement-theme' : null}">
+<header th:replace="~{fragments :: header(${settlementView ? 'settlement' : kind.path})}"></header>
+<th:block th:if="${settlementView}">
+  <main th:replace="~{accounting/settlement :: content}"></main>
+</th:block>
+<main class="wrap" th:unless="${settlementView}">
+  <div class="narrow">
+    <h1 th:text="${kind.label}">계정과목</h1>
+    <th:block th:replace="~{fragments :: messages}"></th:block>
+    <p class="sub" th:text="${kind.description + ' 여기서 고치거나 지워도 이미 쓴 전표는 바뀌지 않습니다.'}"></p>
+
+    <form class="search" method="post" data-once th:action="@{/admin/{k}(k=${kind.path})}">
+      <label class="wide"><span th:text="${'새 ' + kind.label}">새 계정과목</span> <input type="text" name="name" required maxlength="50"></label>
+      <button class="primary" type="submit">추가</button>
+    </form>
+
+    <ul class="list">
+      <li class="holiday" th:each="a : ${accounts}">
+        <!-- 버튼 두 개가 한 form을 쓴다. 지우기는 formaction의 주소로 보낸다 -->
+        <form class="search full-row" method="post" data-once th:action="@{/admin/{k}/{id}(k=${kind.path},id=${a.id})}">
+          <label class="wide"><input type="text" name="name" required maxlength="50" th:value="${a.name}" th:aria-label="${a.name + ' 이름'}"></label>
+          <button type="submit">저장</button>
+          <button class="danger" type="submit" formnovalidate th:formaction="@{/admin/{k}/{id}/delete(k=${kind.path},id=${a.id})}">지우기</button>
+        </form>
+      </li>
+      <li class="empty" th:if="${#lists.isEmpty(accounts)}" th:text="${'등록한 ' + kind.label + '이 없습니다. 위에서 추가해주세요.'}"></li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

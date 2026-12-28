@@ -1,0 +1,16 @@
+# 개발용 DB. 실행: docker compose up -d
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: approval
+      POSTGRES_USER: approval
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env 파일에 DB_PASSWORD를 넣어주세요}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:5432:5432"   # 이 PC에서만 접속할 수 있다
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data:

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- 전표 뒤에 붙는 카드 사용내역. PDF 전용이라 태그를 모두 닫아야 한다 -->
+<head>
+  <meta charset="UTF-8"/>
+  <title>카드 사용내역</title>
+  <style>/*PAPER_CSS*/ body { margin: 0; } .a4 td, .a4 th { font-size: 11px; padding: 4px 5px; height: 26px; } .a4 p.note { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #000; font-size: 12px; }</style>
+</head>
+<body>
+<div class="a4">
+  <h2 class="photos" th:text="${voucher.reversal ? '취소하는 카드 사용내역' : '카드 사용내역'}">카드 사용내역</h2>
+  <p class="note">이 묶음은 내부 결재 자료입니다. 전자결재 전표는 세법상 적격증빙이 아닙니다. 적격증빙은 뒤에 붙인 원본 영수증 등으로 따로 확인해야 합니다.</p>
+  <table>
+    <colgroup><col style="width:16%"/><col style="width:34%"/><col style="width:16%"/><col style="width:34%"/></colgroup>
+    <tr><th>전표번호</th><td th:text="${document.docNo ?: '번호 없음'}"></td><th>전표 상태</th><td th:text="${document.status.label}"></td></tr>
+    <tr><th>작성자</th><td th:text="${document.writerName}"></td><th>카드 사용액</th><td th:text="${voucher.transactions.size() + '건 · ' + fmt.money(voucher.total)}"></td></tr>
+  </table>
+  <table>
+    <colgroup><col style="width:5%"/><col style="width:11%"/><col style="width:20%"/><col style="width:9%"/><col style="width:17%"/><col style="width:12%"/><col style="width:12%"/><col style="width:14%"/></colgroup>
+    <thead><tr><th>번호</th><th>사용일</th><th>가맹점</th><th>사용자</th><th>사용 목적</th><th>계정과목</th><th>금액</th><th>증빙</th></tr></thead>
+    <tr th:each="t, s : ${voucher.transactions}">
+      <td class="c" th:text="${s.count}"></td><td th:text="${fmt.shortDay(t.usedOn)}"></td><td th:text="${(t.merchantName ?: '') + (t.canceled ? ' (' + t.kind.label + ')' : '')}"></td>
+      <td th:text="${t.userName}"></td><td th:text="${t.purpose}"></td><td th:text="${t.accountName}"></td><td class="n" th:text="${fmt.money(t.amount)}"></td>
+      <td th:text="${(!t.evidenceNeeded ? '불필요' : t.evidenceCount > 0 ? t.evidenceCount + '개 첨부' : t.lostReason != null ? '분실: ' + t.lostReason : '없음') + (t.evidenceNeeded ? ' · 적격증빙 ' + t.proofStatus.label : '')}"></td></tr>
+    <tr><th colspan="6">합계</th><td class="n"><b th:text="${fmt.money(voucher.total)}"></b></td><td></td></tr>
+  </table>
+</div>
+</body>
+</html>

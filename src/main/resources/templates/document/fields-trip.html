@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="fields">
+  <div class="grid">
+    <label>출발일 <b>필수</b> <input type="date" required th:field="*{startDate}" th:errorclass="bad"></label>
+    <label>복귀일 <b>필수</b> <input type="date" required th:field="*{endDate}" th:errorclass="bad"></label>
+    <label>출장지 <b>필수</b> <input type="text" required maxlength="100" th:field="*{destination}" th:errorclass="bad"></label>
+    <label>방문처 <input type="text" maxlength="100" th:field="*{visitPlace}" th:errorclass="bad"></label>
+    <label>동행자 <input type="text" maxlength="100" th:field="*{companions}" th:errorclass="bad"></label>
+    <label>교통수단 <input type="text" maxlength="50" th:field="*{transport}" th:errorclass="bad"></label>
+    <label class="full">출장목적 <b>필수</b> <input type="text" required maxlength="200" th:field="*{purpose}" th:errorclass="bad"></label>
+    <label class="full">일정 및 업무내용 <textarea maxlength="1000" rows="4" th:field="*{plan}" th:errorclass="bad"></textarea></label>
+  </div>
+  <h2>예상 경비</h2>
+  <div data-lines>
+    <div class="line" th:each="line, s : *{expenses}">
+      <label class="wide">항목 <input type="text" maxlength="30" th:field="*{expenses[__${s.index}__].itemName}" th:errorclass="bad"></label>
+      <label>금액(원) <input type="text" inputmode="numeric" data-number data-sum="total" th:field="*{expenses[__${s.index}__].amount}" th:errorclass="bad"></label>
+      <label class="wide">산출 내역 <input type="text" maxlength="200" th:field="*{expenses[__${s.index}__].note}" th:errorclass="bad"></label>
+      <button type="button" data-remove-line>지우기</button>
+    </div>
+  </div>
+  <button type="button" data-add-line>한 줄 추가</button>
+  <p class="sum"><span>합계</span><span data-total="total"></span></p>
+</th:block>
+</body>
+</html>

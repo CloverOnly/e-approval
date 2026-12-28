@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.receipt.ReceiptMapper">
+
+    <select id="findByDocument" resultType="com.company.approval.receipt.Receipt">
+        SELECT step_no, receiver_id, receiver_name, signature, received_at
+          FROM document_receipts
+         WHERE document_id = #{documentId}
+         ORDER BY step_no
+    </select>
+
+    <!-- 서명 없이 넣으면 접수 단계에서 반려했다는 뜻이다 -->
+    <insert id="insert">
+        INSERT INTO document_receipts (document_id, step_no, receiver_id, receiver_name, signature, ip, received_at)
+        SELECT #{documentId}, COALESCE(max(step_no), 0) + 1, #{receiver.id}, #{receiver.name},
+               #{signature}, #{ip}, <choose><when test="signature != null">now()</when><otherwise>NULL</otherwise></choose>
+          FROM document_receipts WHERE document_id = #{documentId}
+    </insert>
+
+    <delete id="deleteByDocument">
+        DELETE FROM document_receipts WHERE document_id = #{documentId}
+    </delete>
+
+    <select id="countWaiting" resultType="int">
+        SELECT count(*) FROM documents WHERE status = 'RECEIVING'
+    </select>
+
+    <select id="existsReceiver" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users u JOIN user_roles r ON r.user_id = u.id AND r.role = 'RECEIVER'
+                        WHERE u.enabled)
+    </select>
+</mapper>
