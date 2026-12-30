@@ -17,8 +17,8 @@
     <th:block th:if="${result != null}">
     <form class="search" method="get" role="search" th:action="@{/admin/accounts}">
       <input type="hidden" name="view" value="settlement">
-      <label>카드 사용자 <select name="userId"><option value="">전체</option>
-        <option th:each="u : ${cardUsers}" th:value="${u.id}" th:text="${u.name}" th:selected="${u.id == search.userId}"></option></select></label>
+      <label>카드 담당자 <select name="holder"><option value="">전체</option>
+        <option th:each="h : ${cardHolders}" th:value="${h}" th:text="${h}" th:selected="${h == search.holder}"></option></select></label>
       <label>사용일 시작 <input type="date" name="from" th:value="${search.from}"></label>
       <label>사용일 끝 <input type="date" name="to" th:value="${search.to}"></label>
       <label>영수증 첨부 <select name="receipt"><option value="">전체</option>
@@ -52,14 +52,14 @@
       <p class="sub">등록한 법인카드 거래와 상신한 출금전표를 비교합니다. 금액이 같고 작성일이 사용일 3일 전부터 31일 뒤까지인 전표를 찾습니다. 적요에 가맹점 이름이 없으면 금액과 날짜만 맞은 것이니 전표를 열어 확인해주세요.</p>
       <div class="settlement-table-scroll" tabindex="0" role="region" aria-label="거래내역 표">
         <table class="settlement-table">
-          <thead><tr><th scope="col">사용일</th><th scope="col">가맹점</th><th scope="col">카드</th><th scope="col">사용자</th>
+          <thead><tr><th scope="col">사용일</th><th scope="col">가맹점</th><th scope="col">카드</th><th scope="col">카드 담당자</th>
             <th scope="col" class="amount-cell">금액</th><th scope="col">영수증</th><th scope="col">구분</th><th scope="col">출금전표</th></tr></thead>
           <tbody>
             <tr th:each="r : ${result.rows}" th:with="t=${r.transaction}">
               <td th:text="${fmt.shortDay(t.usedOn)}"></td>
               <th scope="row"><a th:href="@{/accounting/transactions/{id}(id=${t.id})}" th:text="${t.merchantName ?: '가맹점 없음'}"></a></th>
               <td th:text="${t.cardLabel}"></td>
-              <td th:text="${t.userName ?: '미지정'}"></td>
+              <td th:text="${t.cardHolder}"></td>
               <td class="amount-cell"><span th:text="${fmt.money(t.amount)}"></span>
                 <span class="sub" th:if="${t.approval and t.netAmount != t.amount}" th:text="${'취소 후 ' + fmt.money(t.netAmount)}"></span></td>
               <td th:text="${t.receiptCount > 0 ? '있음' : '없음'}"></td>

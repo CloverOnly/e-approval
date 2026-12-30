@@ -41,7 +41,7 @@ public class SettlementController {
         // 관리자도 이 화면에 들어오지만 카드 내역은 회계 담당자만 본다
         if (userService.getByLoginId(principal.getName()).isAccountant()) {
             model.addAttribute("result", settlementService.reconcile(principal.getName(), search));
-            model.addAttribute("cardUsers", settlementService.cardUsers(principal.getName()));
+            model.addAttribute("cardHolders", settlementService.cardHolders(principal.getName()));
         }
         return "accounting/accounts";
     }

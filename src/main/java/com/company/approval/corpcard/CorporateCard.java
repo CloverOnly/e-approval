@@ -17,9 +17,9 @@ public class CorporateCard {
     @Size(max = 30, message = "카드사는 30자까지 쓸 수 있습니다.")
     private String issuer;
 
-    @NotBlank(message = "카드 이름을 입력해주세요.")
-    @Size(max = 50, message = "카드 이름은 50자까지 쓸 수 있습니다.")
-    private String cardName;
+    @NotBlank(message = "카드 담당자를 입력해주세요.")
+    @Size(max = 50, message = "카드 담당자는 50자까지 쓸 수 있습니다.")
+    private String cardName;     // 화면에서는 "카드 담당자"라고 부른다
 
     @NotNull(message = "카드번호 끝 네 자리를 입력해주세요.")
     @Pattern(regexp = "[0-9]{4}", message = "카드번호는 끝 네 자리 숫자만 입력해주세요.")
@@ -38,7 +38,7 @@ public class CorporateCard {
 
     private String holderName;   // 목록에서만 채운다. 지금 담당자
 
-    @AssertTrue(message = "전체 카드번호는 저장할 수 없습니다. 이름과 비고에서 지워주세요.")
+    @AssertTrue(message = "전체 카드번호는 저장할 수 없습니다. 카드 담당자와 비고에서 지워주세요.")
     public boolean isWithoutFullNumber() {
         return !CardNumbers.containsFullNumber(cardName) && !CardNumbers.containsFullNumber(memo);
     }

@@ -10,7 +10,7 @@ public class ReconcileSearch {
     private LocalDate from;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate to;
-    private Long userId;
+    private String holder;   // 카드 담당자
     private Boolean receipt;
     private VoucherMatch match;
 
@@ -20,8 +20,8 @@ public class ReconcileSearch {
     public LocalDate getTo() { return to; }
     public void setTo(LocalDate to) { this.to = to; }
 
-    public Long getUserId() { return userId; }
-    public void setUserId(Long userId) { this.userId = userId; }
+    public String getHolder() { return holder; }
+    public void setHolder(String holder) { this.holder = holder; }
 
     public Boolean getReceipt() { return receipt; }
     public void setReceipt(Boolean receipt) { this.receipt = receipt; }

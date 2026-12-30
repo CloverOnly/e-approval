@@ -12,7 +12,7 @@
         <ul><li th:each="e : ${#sets.toSet(#fields.errors('*'))}" th:text="${e}"></li></ul></div>
       <div class="grid">
         <label>카드사 <b>필수</b> <input type="text" required maxlength="30" placeholder="예: 신한카드" th:field="*{issuer}" th:errorclass="bad"></label>
-        <label>카드 이름 <b>필수</b> <input type="text" required maxlength="50" placeholder="예: 영업팀 1호" th:field="*{cardName}" th:errorclass="bad"></label>
+        <label>카드 담당자 <b>필수</b> <input type="text" required maxlength="50" placeholder="예: 홍길동" th:field="*{cardName}" th:errorclass="bad"></label>
         <label>카드번호 끝 네 자리 <b>필수</b> <input type="text" inputmode="numeric" required maxlength="4" pattern="[0-9]{4}" autocomplete="off" th:field="*{last4}" th:errorclass="bad"></label>
         <label>구분 <select th:field="*{cardType}"><option th:each="c : ${cardTypes}" th:value="${c.name()}" th:text="${c.label}"></option></select></label>
         <label>발급일 <input type="date" th:field="*{issuedOn}" th:errorclass="bad"></label>

@@ -72,25 +72,30 @@ class SettlementTest extends CardTestSupport {
     }
 
     @Test
-    void 사용자와_사용일과_영수증으로_조회한다() throws Exception {
+    void 카드_담당자와_사용일과_영수증으로_조회한다() throws Exception {
         List<Long> ids = register(row(3, "1", "첫가게", 1_000, null, "승인"), row(20, "2", "둘째가게", 2_000, null, "승인"));
-        jdbc.update("UPDATE card_transactions SET user_id = ? WHERE id = ?", idOf(other), ids.get(1));
+        String holder = "담당" + last4;
+        String second = "다른" + last4;
+        jdbc.update("UPDATE corporate_cards SET card_name = ? WHERE id = ?", holder, cardId);
+        long secondCard = newCard("PERSONAL", last4.equals("0000") ? "0001" : "0000");
+        jdbc.update("UPDATE corporate_cards SET card_name = ? WHERE id = ?", second, secondCard);
+        jdbc.update("UPDATE card_transactions SET card_id = ? WHERE id = ?", secondCard, ids.get(1));
         attach(staff, ids.get(0));
 
-        ReconcileSearch byUser = search();
-        byUser.setUserId(idOf(staff));
-        assertEquals(List.of(ids.get(0)), List.copyOf(matches(byUser).keySet()));
+        ReconcileSearch byHolder = search();
+        byHolder.setHolder(holder);
+        assertEquals(List.of(ids.get(0)), List.copyOf(matches(byHolder).keySet()));
         ReconcileSearch byDay = search();
         byDay.setFrom(LocalDate.parse(month + "-20"));
         byDay.setTo(LocalDate.parse(month + "-20"));
         assertEquals(List.of(ids.get(1)), List.copyOf(matches(byDay).keySet()));
 
-        String with = page(accountant, url() + "&userId=&receipt=true&match=");
+        String with = page(accountant, url() + "&holder=&receipt=true&match=");
         assertTrue(with.contains("첫가게") && !with.contains("둘째가게"));
         String without = page(accountant, url() + "&receipt=false");
         assertTrue(without.contains("둘째가게") && !without.contains("첫가게"));
-        assertTrue(with.contains("<option value=\"" + idOf(staff) + "\">"), "카드 담당자가 고르는 목록에 있다");
-        assertFalse(with.contains("<option value=\"" + idOf(other) + "\">"), "카드를 맡은 적이 없는 사람은 목록에 없다");
+        assertTrue(with.contains("<option value=\"" + holder + "\">") && with.contains("<option value=\"" + second + "\">"), "카드 담당자가 고르는 목록에 있다");
+        assertTrue(with.contains("<td>" + holder + "</td>"), "거래내역에 카드 담당자가 보인다");
         page(accountant, URL + "&from=&to=");
         page(accountant, URL + "&from=잘못&match=없는값");
     }

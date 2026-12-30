@@ -1,7 +1,6 @@
 package com.company.approval.settlement;
 
 import com.company.approval.corpcard.AccountingAccess;
-import com.company.approval.settlement.SettlementMapper.CardUser;
 import com.company.approval.settlement.SettlementMapper.Transaction;
 import com.company.approval.settlement.SettlementMapper.VoucherLine;
 import java.time.temporal.ChronoUnit;
@@ -42,9 +41,9 @@ public class SettlementService {
         this.access = access;
     }
 
-    public List<CardUser> cardUsers(String loginId) {
+    public List<String> cardHolders(String loginId) {
         access.accountant(loginId);
-        return mapper.findCardUsers();
+        return mapper.findCardHolders();
     }
 
     @Transactional(readOnly = true)
@@ -112,7 +111,7 @@ public class SettlementService {
     private static boolean fits(Transaction t, ReconcileSearch s) {
         return (s.getFrom() == null || !t.usedOn().isBefore(s.getFrom()))
                 && (s.getTo() == null || !t.usedOn().isAfter(s.getTo()))
-                && (s.getUserId() == null || s.getUserId().equals(t.userId()))
+                && (s.getHolder() == null || s.getHolder().isBlank() || s.getHolder().equals(t.cardHolder()))
                 && (s.getReceipt() == null || s.getReceipt() == (t.receiptCount() > 0));
     }
 
