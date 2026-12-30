@@ -1,5 +1,10 @@
 # 파페리코 (e-approval)
 
+> **Oracle 운영 전환:** 신규 기본 프로필은 Oracle입니다. 모아줘와 독립적인 DB 컨테이너(1522)를 이용합니다.
+> 설치 및 실행은 [Oracle 운영 배포 안내](docs/oracle-deployment.md)를 참고하세요.
+> 아래 PostgreSQL 개발 절차는 기존 DB 백업 및 회귀 테스트를 위한 방법이며, 실행할 때 `SPRING_PROFILES_ACTIVE=postgresql`을 명시해야 합니다.
+
+
 회사 결재 문서를 전자로 신청하고 승인하는 시스템입니다.
 
 ## 지금 되는 것과 안 되는 것
@@ -26,6 +31,7 @@
 4. 프로그램을 실행합니다. 처음에는 필요한 파일과 Java 25를 내려받느라 시간이 걸립니다.
 
    ```powershell
+   $env:SPRING_PROFILES_ACTIVE = "postgresql"
    .\gradlew.bat bootRun
    ```
 
