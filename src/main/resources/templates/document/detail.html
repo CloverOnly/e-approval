@@ -8,15 +8,18 @@
   <div th:replace="~{fragments :: titleBar(${document.docType.label}, ~{document/buttons :: view})}"></div>
   <th:block th:replace="~{fragments :: messages}"></th:block>
   <div class="two">
-  <div>    <p><span th:text="${document.writerName + (document.writerPosition == null ? '' : ' ' + document.writerPosition) + ' · ' + document.title}"></span>
+  <div>
+    <section class="card">
+    <p><span th:text="${document.writerName + (document.writerPosition == null ? '' : ' ' + document.writerPosition) + ' · ' + document.title}"></span>
       <b class="total" th:if="${document.totalAmount > 0}" th:text="${fmt.won(document.totalAmount) + '원'}"></b></p>
     <p th:classappend="${document.approved ? '' : 'hot'}"><b th:text="${document.receiving ? '접수를 기다리고 있습니다' : document.pending ? '결재를 기다리고 있습니다' : (decision != null and !document.editable or document.rejected ? document.status.label + ' · ' + fmt.minute(decision.decidedAt) : '아직 결재를 올리지 않았습니다')}"></b></p>
     <p class="hot" th:if="${decision != null and decision.reason != null and document.editable}" th:text="${'반려 사유: ' + decision.reason}"></p>
 
     <p class="sub" th:if="${document.approved}">승인된 문서는 고칠 수 없습니다. PDF를 열어 A4로 인쇄하세요.</p>
+    </section>
 
     <section th:replace="~{corpcard/document-part :: section}"></section>
-    <details class="history">
+    <details class="card history">
       <summary>처리 기록</summary>
       <ul><li th:each="h : ${history}" th:text="${fmt.minute(h.createdAt) + ' ' + h.userName + ' ' + h.action}"></li></ul>
     </details>

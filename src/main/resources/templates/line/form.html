@@ -7,7 +7,7 @@
   <h1 th:text="${saved == null} ? '결재라인 등록' : '결재라인 고치기'">결재라인 등록</h1>
   <th:block th:replace="~{fragments :: messages}"></th:block>
   <p class="message error" th:if="${#lists.isEmpty(approvers)}">사장님 권한이 있는 계정이 없습니다. "관리"에서 먼저 만들어주세요.</p>
-  <form method="post" data-once class="stack" th:action="${saved == null} ? @{/admin/lines} : @{/admin/lines/{t}(t=${saved.type.path})}">
+  <form method="post" data-once class="card stack" th:action="${saved == null} ? @{/admin/lines} : @{/admin/lines/{t}(t=${saved.type.path})}">
     <label>신청서
       <select name="type" required th:if="${saved == null}">
         <option value="">고르세요</option>

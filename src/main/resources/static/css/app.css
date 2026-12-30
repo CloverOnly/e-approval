@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;   /* PC가 어두운 모드여도 밝은 화면으로 보여준다. 아래 light-dark()는 앞의 색을 쓴다 */
   --topbar: 0px;   /* 화면 위에 붙어 있는 바의 높이. 좁은 화면과 팝업에는 없다 */
   --paperiko-blue: #067ab5;
   --bg: light-dark(#eff5fa, #101e2b);
@@ -255,8 +255,7 @@ dialog h2 { margin-top: 0; font-size: 22px; }
   .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .card { padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-/* 인사카드와 신청서 입력칸은 어두운 화면에서도 흰 바탕에 검은 테두리로 보여준다 */
-.personnel-card, .form-card { color-scheme: light; --surface: #fff; color: var(--ink); }
+/* 인사카드와 신청서 입력칸은 테두리를 검게 한다 */
 .form-card :is(input, select, textarea) { --control-line: #000; }
 .personnel-card { container-type: inline-size; --field-gap: 14px; }
 .personnel-card :is(input:not([type="hidden"]), select, textarea) { --control-line: #000; display: block; min-height: 46px; }
@@ -301,6 +300,7 @@ dialog h2 { margin-top: 0; font-size: 22px; }
 .info dd { margin: 0; font-weight: 500; }
 .info dd:empty::before { content: "-"; color: var(--sub); }
 .card .list { margin-top: 0; }
+.card .search + .list { margin-top: 16px; }
 .history-line { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 10px 14px; }
 .history-line .sub { margin-left: auto; }
 @media (max-width: 640px) { .card { padding: 16px; } }
@@ -311,9 +311,6 @@ html:has(> .login) { scrollbar-gutter: auto; }
 .login main { width: min(400px, calc(100% - 32px)); margin: 24px 16px; padding: clamp(20px, 5vw, 32px); border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(var(--soft), var(--surface) 9rem); }
 .login-brand { margin: 0 0 22px; }
 .login-brand .app-brand { width: 264px; max-width: 100%; margin-inline: auto; }
-@media (prefers-color-scheme: dark) {
-  .login-brand .app-brand { filter: brightness(1.55) saturate(.8); }
-}
 .login label { margin-top: 14px; }
 .login .primary { width: 100%; margin-top: 20px; }
 

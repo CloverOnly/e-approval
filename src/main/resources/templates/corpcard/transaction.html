@@ -87,7 +87,7 @@
           <button type="submit">연결</button>
         </form>
       </section>
-      <details class="history"><summary>바뀐 이력</summary>
+      <details class="card history"><summary>바뀐 이력</summary>
         <ul><li th:each="h : ${history}"><span th:text="${fmt.minute(h.createdAt) + ' ' + h.userName + ' ' + h.action + (h.reason == null ? '' : ' · ' + h.reason)}"></span>
           <span class="sub" th:if="${h.beforeData != null or h.afterData != null}" th:text="${(h.beforeData ?: '') + ' → ' + (h.afterData ?: '')}"></span></li></ul></details>
     </div>

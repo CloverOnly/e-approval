@@ -22,7 +22,7 @@
     <tbody><tr th:each="v : ${vouchers}"><td class="nowrap" th:text="${v.docNo}"></td><td th:text="${v.kindLabel}"></td><th scope="row"><a th:href="@{/documents/{id}(id=${v.id})}" th:text="${v.title}"></a></th>
         <td class="number" th:text="${fmt.money(v.totalAmount)}"></td><td><a target="_blank" rel="noopener" th:href="@{/documents/{id}/bundle(id=${v.id})}">전표와 증빙</a></td></tr>
       <tr th:if="${#lists.isEmpty(vouchers)}"><td class="empty" colspan="5">승인된 전표가 없습니다.</td></tr></tbody></table></div>
-  <details class="history" th:unless="${#lists.isEmpty(history)}"><summary>ZIP을 만든 기록</summary>
+  <details class="card history" th:unless="${#lists.isEmpty(history)}"><summary>ZIP을 만든 기록</summary>
     <ul><li th:each="h : ${history}" th:text="${fmt.minute(h.createdAt) + ' ' + h.userName + (h.closed ? '' : ' · 마감 전')}"></li></ul></details>
 </main>
 </body>

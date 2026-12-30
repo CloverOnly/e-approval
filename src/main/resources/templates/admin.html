@@ -7,7 +7,7 @@
   <h1>관리</h1>
   <th:block th:replace="~{fragments :: messages}"></th:block>
 
-  <section id="users">
+  <section id="users" class="card">
     <h2>계정</h2>
     <details th:each="u : ${users}">
       <summary><b th:text="${u.name}"></b> <span th:text="${u.positionName}"></span> <span class="sub" th:text="${u.loginId + (u.enabled ? '' : ' · 사용 중지')}"></span></summary>
@@ -32,7 +32,7 @@
     </details>
   </section>
 
-  <section>
+  <section class="card">
     <h2>계정 만들기</h2>
     <form method="post" data-once autocomplete="off" th:action="@{/admin/users}">
       <div class="grid">
@@ -53,7 +53,7 @@
     </form>
   </section>
 
-  <section id="holidays">
+  <section id="holidays" class="card">
     <h2>공휴일</h2>
     <p class="sub">등록한 날은 휴가 일수에서 빠집니다. 대체공휴일과 임시공휴일도 넣어주세요.</p>
     <form class="search" method="post" data-once th:action="@{/admin/holidays}">
