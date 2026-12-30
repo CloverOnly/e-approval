@@ -8,6 +8,7 @@ import com.company.approval.corpcard.voucher.VoucherBundleService;
 import com.company.approval.evidence.Evidence;
 import com.company.approval.evidence.EvidenceFiles;
 import com.company.approval.evidence.EvidenceService;
+import com.company.approval.menu.MenuService;
 import com.company.approval.paper.PaperService;
 import com.company.approval.paper.PdfService;
 import com.company.approval.signature.SignatureService;
@@ -47,11 +48,12 @@ public class DocumentController {
     private final CardVoucherService cardVoucherService;
     private final VoucherBundleService bundleService;
     private final EvidenceService evidenceService;
+    private final MenuService menuService;
 
     public DocumentController(DocumentService documentService, AttachmentService attachmentService,
                               PaperService paperService, PdfService pdfService, SignatureService signatureService,
                               UserService userService, AuditService auditService, CardVoucherService cardVoucherService,
-                              VoucherBundleService bundleService, EvidenceService evidenceService) {
+                              VoucherBundleService bundleService, EvidenceService evidenceService, MenuService menuService) {
         this.documentService = documentService;
         this.attachmentService = attachmentService;
         this.paperService = paperService;
@@ -62,12 +64,14 @@ public class DocumentController {
         this.cardVoucherService = cardVoucherService;
         this.bundleService = bundleService;
         this.evidenceService = evidenceService;
+        this.menuService = menuService;
     }
 
-    /** 기존 문서 선택 주소는 첫 번째 신청서 목록으로 보낸다. */
+    /** 기존 문서 선택 주소는 첫 번째 신청서 목록으로 보낸다. 모두 숨겼으면 문서함으로 보낸다. */
     @GetMapping("/new")
     public String chooseType() {
-        return "redirect:/documents/" + DocumentType.visibleTypes().get(0).getPath();
+        return menuService.visibleTypes().stream().findFirst()
+                .map(type -> "redirect:/documents/" + type.getPath()).orElse("redirect:/documents");
     }
 
     @GetMapping
@@ -89,7 +93,7 @@ public class DocumentController {
         model.addAttribute("result", archive.page());
         model.addAttribute("statusCounts", archive.statusCounts());
         model.addAttribute("totalCount", archive.total());
-        model.addAttribute("types", DocumentType.visibleTypes());
+        model.addAttribute("types", menuService.visibleTypes());
         model.addAttribute("statuses", List.of(DocumentStatus.PENDING, DocumentStatus.APPROVED,
                 DocumentStatus.DRAFT, DocumentStatus.RECEIVING, DocumentStatus.REJECTED));
         return "document/list";

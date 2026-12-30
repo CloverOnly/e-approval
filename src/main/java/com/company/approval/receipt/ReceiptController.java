@@ -3,8 +3,8 @@ package com.company.approval.receipt;
 import com.company.approval.corpcard.voucher.CardVoucherService;
 import com.company.approval.document.DocumentSearch;
 import com.company.approval.document.DocumentService;
-import com.company.approval.document.DocumentType;
 import com.company.approval.document.DocumentView;
+import com.company.approval.menu.MenuService;
 import com.company.approval.paper.PaperService;
 import com.company.approval.signature.SignatureService;
 import com.company.approval.user.User;
@@ -30,14 +30,17 @@ public class ReceiptController {
     private final PaperService paperService;
     private final SignatureService signatureService;
     private final CardVoucherService cardVoucherService;
+    private final MenuService menuService;
 
     public ReceiptController(ReceiptService receiptService, DocumentService documentService, PaperService paperService,
-                             SignatureService signatureService, CardVoucherService cardVoucherService) {
+                             SignatureService signatureService, CardVoucherService cardVoucherService,
+                             MenuService menuService) {
         this.receiptService = receiptService;
         this.documentService = documentService;
         this.paperService = paperService;
         this.signatureService = signatureService;
         this.cardVoucherService = cardVoucherService;
+        this.menuService = menuService;
     }
 
     /** 왼쪽에 두 목록, 오른쪽에 고른 문서(id)를 보여준다. */
@@ -48,7 +51,7 @@ public class ReceiptController {
         search.setPage(0);   // 두 목록이 한 화면에 있어 쪽을 나누지 않는다. 접수한 문서가 많으면 조회 조건으로 좁힌다
         model.addAttribute("waiting", documentService.searchReceiving(search));
         model.addAttribute("progress", documentService.searchReceived(search));
-        model.addAttribute("types", DocumentType.visibleTypes());
+        model.addAttribute("types", menuService.visibleTypes());
         if (id != null) {
             addSelected(documentService.view(principal.getName(), id), me, model);
         }

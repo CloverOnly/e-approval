@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.menu.MenuMapper">
+
+    <select id="findHidden" resultType="string">
+        SELECT menu_key FROM hidden_menus
+    </select>
+
+    <insert id="hide">
+        INSERT INTO hidden_menus (menu_key) VALUES (#{item}) ON CONFLICT (menu_key) DO NOTHING
+    </insert>
+
+    <delete id="show">
+        DELETE FROM hidden_menus WHERE menu_key = #{item}
+    </delete>
+</mapper>

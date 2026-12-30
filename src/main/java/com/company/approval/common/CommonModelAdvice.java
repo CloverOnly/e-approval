@@ -2,10 +2,11 @@ package com.company.approval.common;
 
 import com.company.approval.corpcard.TransactionService;
 import com.company.approval.document.DocumentService;
-import com.company.approval.document.DocumentType;
+import com.company.approval.menu.MenuService;
 import com.company.approval.receipt.ReceiptService;
 import com.company.approval.user.User;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Set;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -17,13 +18,15 @@ public class CommonModelAdvice {
     private final DocumentService documentService;
     private final ReceiptService receiptService;
     private final TransactionService transactionService;
+    private final MenuService menuService;
     private final Formats formats;
 
     public CommonModelAdvice(DocumentService documentService, ReceiptService receiptService,
-                             TransactionService transactionService, Formats formats) {
+                             TransactionService transactionService, MenuService menuService, Formats formats) {
         this.documentService = documentService;
         this.receiptService = receiptService;
         this.transactionService = transactionService;
+        this.menuService = menuService;
         this.formats = formats;
     }
 
@@ -33,7 +36,9 @@ public class CommonModelAdvice {
         model.addAttribute("fmt", formats);
         if (me != null) {
             model.addAttribute("me", me);
-            model.addAttribute("menuTypes", DocumentType.visibleTypes());
+            Set<String> hiddenMenus = menuService.hidden();
+            model.addAttribute("hiddenMenus", hiddenMenus);
+            model.addAttribute("menuTypes", menuService.visibleTypes(hiddenMenus));
             model.addAttribute("waitingCount", me.isCeo() ? documentService.countPending(me.getId()) : 0);
             model.addAttribute("receivingCount", me.isReceiver() ? receiptService.countWaiting() : 0);
             model.addAttribute("cardMissingCount", transactionService.countOwnMissing(me));

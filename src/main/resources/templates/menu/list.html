@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('메뉴 관리')}"></head>
+<body>
+<header th:replace="~{fragments :: header('menus')}"></header>
+<main class="wrap narrow">
+  <h1>메뉴 관리</h1>
+  <th:block th:replace="~{fragments :: messages}"></th:block>
+  <p class="sub">체크한 메뉴만 왼쪽에 보입니다. 모든 사용자에게 적용되며, 체크해도 권한이 없는 사람에게는 보이지 않습니다.</p>
+  <p class="sub">메뉴를 숨겨도 주소나 대시보드의 링크로는 들어갈 수 있습니다. 사용을 막으려면 사용자의 권한을 바꿔주세요. 숨긴 신청서와 전표는 문서 검색과 결재라인 등록의 종류 목록에서도 빠집니다.</p>
+  <form class="card" method="post" data-once th:action="@{/admin/menus}">
+    <fieldset th:each="group : ${groups}">
+      <legend th:text="${group.key}">공통</legend>
+      <label th:each="item : ${group.value}"><input type="checkbox" name="shown" th:value="${item.name()}"
+        th:checked="${!hiddenMenus.contains(item.name())}"> <span th:text="${item.label}">휴가신청서</span></label>
+    </fieldset>
+    <div class="actions"><button class="primary" type="submit">저장</button></div>
+  </form>
+</main>
+</body>
+</html>

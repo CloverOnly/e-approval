@@ -3,7 +3,7 @@ package com.company.approval.approval;
 import com.company.approval.document.DocumentSearch;
 import com.company.approval.document.DocumentService;
 import com.company.approval.document.DocumentStatus;
-import com.company.approval.document.DocumentType;
+import com.company.approval.menu.MenuService;
 import java.security.Principal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,10 +23,13 @@ public class ApprovalController {
 
     private final ApprovalService approvalService;
     private final DocumentService documentService;
+    private final MenuService menuService;
 
-    public ApprovalController(ApprovalService approvalService, DocumentService documentService) {
+    public ApprovalController(ApprovalService approvalService, DocumentService documentService,
+                              MenuService menuService) {
         this.approvalService = approvalService;
         this.documentService = documentService;
+        this.menuService = menuService;
     }
 
     @GetMapping
@@ -64,7 +67,7 @@ public class ApprovalController {
         model.addAttribute("result", done
                 ? documentService.search(principal.getName(), search, true)
                 : documentService.searchWaiting(principal.getName(), search));
-        model.addAttribute("types", DocumentType.visibleTypes());
+        model.addAttribute("types", menuService.visibleTypes());
         model.addAttribute("done", done);
         return "approval/list";
     }

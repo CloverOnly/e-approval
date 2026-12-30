@@ -73,6 +73,8 @@ section { margin-bottom: 34px; }
 .app-sidebar nav > a, .app-sidebar nav summary { font-weight: 700; }
 .app-sidebar nav :is(a, summary):hover { background: var(--band-hover); }
 .app-sidebar nav a[aria-current=page] { color: #fff; background: var(--band-active); font-weight: 750; }
+/* 권한이 없거나 숨겨서 아래 메뉴가 하나도 없는 묶음은 이름도 보이지 않게 한다 */
+.app-sidebar details:not(:has(a)) { display: none; }
 .app-sidebar .chevron { width: 14px; height: 14px; margin-inline-start: auto; opacity: .7; }
 .app-sidebar details[open] > summary .chevron { transform: rotate(90deg); }
 /* 아래 메뉴의 글자를 묶음 이름의 글자와 맞춘다 */

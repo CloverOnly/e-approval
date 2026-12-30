@@ -2,6 +2,7 @@ package com.company.approval.line;
 
 import com.company.approval.common.BusinessException;
 import com.company.approval.document.DocumentType;
+import com.company.approval.menu.MenuService;
 import com.company.approval.user.User;
 import com.company.approval.user.UserService;
 import java.util.Arrays;
@@ -15,10 +16,12 @@ public class LineService {
 
     private final LineMapper lineMapper;
     private final UserService userService;
+    private final MenuService menuService;
 
-    public LineService(LineMapper lineMapper, UserService userService) {
+    public LineService(LineMapper lineMapper, UserService userService, MenuService menuService) {
         this.lineMapper = lineMapper;
         this.userService = userService;
+        this.menuService = menuService;
     }
 
     /** 접수 권한이 있는 사람이 한 명도 없으면 문서가 접수를 건너뛴다. */
@@ -37,7 +40,7 @@ public class LineService {
 
     public List<DocumentType> unregisteredTypes() {
         List<DocumentType> registered = lineMapper.findTypes();
-        return DocumentType.visibleTypes().stream().filter(type -> !registered.contains(type)).toList();
+        return menuService.visibleTypes().stream().filter(type -> !registered.contains(type)).toList();
     }
 
     public LineView find(DocumentType type) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' - 파페리코'">파페리코</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" th:href="@{/css/app.css(brand=6)}">
+  <link rel="stylesheet" th:href="@{/css/app.css(brand=7)}">
   <link rel="stylesheet" th:href="@{/css/paper.css}">
   <!-- 팝업 창이면 화면을 그리기 전에 표시해 메뉴가 잠깐 보였다 사라지지 않게 한다 (app.js의 openPopup) -->
   <script>if (window.name.startsWith('popup-')) document.documentElement.classList.add('popup');</script>
@@ -39,9 +39,10 @@
     </div>
   </div>
   <div class="app-sidebar" th:if="${me}">
+    <!-- 메뉴 관리에서 숨긴 항목은 hiddenMenus에 MenuItem 이름으로 들어 있다 -->
     <nav aria-label="업무 메뉴">
-      <a th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}"><svg th:replace="~{fragments :: icon('dashboard')}"></svg>대시보드</a>
-      <a th:href="@{/notices}" th:attr="aria-current=${menu == 'notice' ? 'page' : null}"><svg th:replace="~{fragments :: icon('notice')}"></svg>공지사항</a>
+      <a th:if="${!hiddenMenus.contains('HOME')}" th:href="@{/}" th:attr="aria-current=${menu == 'home' ? 'page' : null}"><svg th:replace="~{fragments :: icon('dashboard')}"></svg>대시보드</a>
+      <a th:if="${!hiddenMenus.contains('NOTICE')}" th:href="@{/notices}" th:attr="aria-current=${menu == 'notice' ? 'page' : null}"><svg th:replace="~{fragments :: icon('notice')}"></svg>공지사항</a>
       <!-- 신청서와 전표는 모두 여기에 모은다. 가장 자주 쓰므로 늘 펼쳐 둔다 -->
       <details open>
         <summary th:replace="~{fragments :: menuGroup('write', '공통')}"></summary>
@@ -53,22 +54,22 @@
       <details th:open="${menu == 'mine' or menu == 'receipt' or menu == 'wait' or menu == 'done' or menu == 'all'}">
         <summary th:replace="~{fragments :: menuGroup('folder', '문서함')}"></summary>
         <div class="sidebar-links">
-          <a th:href="@{${me.ceo ? '/documents/mine' : '/documents'}}" th:attr="aria-current=${menu == 'mine' ? 'page' : null}">내 문서</a>
-          <a th:if="${me.receiver}" th:href="@{/receipts}" th:attr="aria-current=${menu == 'receipt' ? 'page' : null}">
+          <a th:if="${!hiddenMenus.contains('MY_DOCUMENTS')}" th:href="@{${me.ceo ? '/documents/mine' : '/documents'}}" th:attr="aria-current=${menu == 'mine' ? 'page' : null}">내 문서</a>
+          <a th:if="${me.receiver and !hiddenMenus.contains('RECEIPTS')}" th:href="@{/receipts}" th:attr="aria-current=${menu == 'receipt' ? 'page' : null}">
             접수함 <span class="sidebar-count" th:if="${receivingCount > 0}" th:text="${receivingCount}"></span></a>
-          <a th:if="${me.ceo}" th:href="@{/approvals}" th:attr="aria-current=${menu == 'wait' ? 'page' : null}">
+          <a th:if="${me.ceo and !hiddenMenus.contains('APPROVALS')}" th:href="@{/approvals}" th:attr="aria-current=${menu == 'wait' ? 'page' : null}">
             결재할 문서 <span class="sidebar-count" th:if="${waitingCount > 0}" th:text="${waitingCount}"></span></a>
-          <a th:if="${me.ceo}" th:href="@{/approvals/done}" th:attr="aria-current=${menu == 'done' ? 'page' : null}">처리한 문서</a>
-          <a th:if="${me.ceo}" th:href="@{/documents}" th:attr="aria-current=${menu == 'all' ? 'page' : null}">전체 문서</a>
+          <a th:if="${me.ceo and !hiddenMenus.contains('APPROVALS_DONE')}" th:href="@{/approvals/done}" th:attr="aria-current=${menu == 'done' ? 'page' : null}">처리한 문서</a>
+          <a th:if="${me.ceo and !hiddenMenus.contains('ALL_DOCUMENTS')}" th:href="@{/documents}" th:attr="aria-current=${menu == 'all' ? 'page' : null}">전체 문서</a>
         </div>
       </details>
       <details th:open="${menu == 'profile'}">
         <summary th:replace="~{fragments :: menuGroup('people', '인사')}"></summary>
         <div class="sidebar-links">
-          <a th:href="@{/documents/leave#leave-balance}">내 연차</a>
-          <a th:href="@{/profile}" th:attr="aria-current=${menu == 'profile' ? 'page' : null}">내 인사카드</a>
-          <a th:if="${me.admin}" th:href="@{/admin#users}">연차 관리</a>
-          <a th:if="${me.admin}" th:href="@{/admin#holidays}">공휴일 관리</a>
+          <a th:if="${!hiddenMenus.contains('MY_LEAVE')}" th:href="@{/documents/leave#leave-balance}">내 연차</a>
+          <a th:if="${!hiddenMenus.contains('PROFILE')}" th:href="@{/profile}" th:attr="aria-current=${menu == 'profile' ? 'page' : null}">내 인사카드</a>
+          <a th:if="${me.admin and !hiddenMenus.contains('LEAVE_ADMIN')}" th:href="@{/admin#users}">연차 관리</a>
+          <a th:if="${me.admin and !hiddenMenus.contains('HOLIDAYS')}" th:href="@{/admin#holidays}">공휴일 관리</a>
         </div>
       </details>
       <!-- 내 카드 내역은 누구나, 나머지는 회계 담당자와 관리자만 본다. 권한은 SecurityConfig에서도 막는다 -->
@@ -76,32 +77,33 @@
                th:open="${#arrays.contains(accountingMenus, menu)}">
         <summary th:replace="~{fragments :: menuGroup('accounting', '회계관리')}"></summary>
         <div class="sidebar-links">
-          <a th:href="@{/accounting/my}" th:attr="aria-current=${menu == 'my-cards' ? 'page' : null}">내 카드 내역 <span class="sidebar-count" th:if="${cardMissingCount > 0}" th:text="${cardMissingCount}"></span></a>
+          <a th:if="${!hiddenMenus.contains('MY_CARDS')}" th:href="@{/accounting/my}" th:attr="aria-current=${menu == 'my-cards' ? 'page' : null}">내 카드 내역 <span class="sidebar-count" th:if="${cardMissingCount > 0}" th:text="${cardMissingCount}"></span></a>
           <th:block th:if="${me.admin or me.accountant}">
-            <a th:href="@{/admin/accounts}" th:attr="aria-current=${menu == 'accounts' ? 'page' : null}">계정과목</a>
-            <a th:href="@{/admin/counter-accounts}" th:attr="aria-current=${menu == 'counter-accounts' ? 'page' : null}">상대과목</a>
-            <a th:href="@{/admin/vendors}" th:attr="aria-current=${menu == 'vendors' ? 'page' : null}">거래처</a>
+            <a th:if="${!hiddenMenus.contains('ACCOUNTS')}" th:href="@{/admin/accounts}" th:attr="aria-current=${menu == 'accounts' ? 'page' : null}">계정과목</a>
+            <a th:if="${!hiddenMenus.contains('COUNTER_ACCOUNTS')}" th:href="@{/admin/counter-accounts}" th:attr="aria-current=${menu == 'counter-accounts' ? 'page' : null}">상대과목</a>
+            <a th:if="${!hiddenMenus.contains('VENDORS')}" th:href="@{/admin/vendors}" th:attr="aria-current=${menu == 'vendors' ? 'page' : null}">거래처</a>
           </th:block>
-          <a th:if="${me.admin}" th:href="@{/accounting/cards}" th:attr="aria-current=${menu == 'cards' ? 'page' : null}">법인카드</a>
+          <a th:if="${me.admin and !hiddenMenus.contains('CARDS')}" th:href="@{/accounting/cards}" th:attr="aria-current=${menu == 'cards' ? 'page' : null}">법인카드</a>
           <th:block th:if="${me.accountant}">
-            <a th:href="@{/accounting/transactions}" th:attr="aria-current=${menu == 'transactions' ? 'page' : null}">카드 이용내역</a>
-            <a th:href="@{/accounting/evidences}" th:attr="aria-current=${menu == 'evidences' ? 'page' : null}">증빙자료</a>
-            <a th:href="@{/accounting/vouchers}" th:attr="aria-current=${menu == 'vouchers' ? 'page' : null}">회계전표</a>
-            <a th:href="@{/accounting/periods}" th:attr="aria-current=${menu == 'periods' ? 'page' : null}">월별 마감</a>
-            <a th:href="@{/accounting/exports}" th:attr="aria-current=${menu == 'exports' ? 'page' : null}">제출자료</a>
-            <a th:href="@{/accounting/settings}" th:attr="aria-current=${menu == 'accounting-settings' ? 'page' : null}">회계 설정</a>
+            <a th:if="${!hiddenMenus.contains('TRANSACTIONS')}" th:href="@{/accounting/transactions}" th:attr="aria-current=${menu == 'transactions' ? 'page' : null}">카드 이용내역</a>
+            <a th:if="${!hiddenMenus.contains('EVIDENCES')}" th:href="@{/accounting/evidences}" th:attr="aria-current=${menu == 'evidences' ? 'page' : null}">증빙자료</a>
+            <a th:if="${!hiddenMenus.contains('VOUCHERS')}" th:href="@{/accounting/vouchers}" th:attr="aria-current=${menu == 'vouchers' ? 'page' : null}">회계전표</a>
+            <a th:if="${!hiddenMenus.contains('PERIODS')}" th:href="@{/accounting/periods}" th:attr="aria-current=${menu == 'periods' ? 'page' : null}">월별 마감</a>
+            <a th:if="${!hiddenMenus.contains('EXPORTS')}" th:href="@{/accounting/exports}" th:attr="aria-current=${menu == 'exports' ? 'page' : null}">제출자료</a>
+            <a th:if="${!hiddenMenus.contains('ACCOUNTING_SETTINGS')}" th:href="@{/accounting/settings}" th:attr="aria-current=${menu == 'accounting-settings' ? 'page' : null}">회계 설정</a>
           </th:block>
           <th:block th:if="${me.admin}">
-            <a th:href="@{/accounting/audit}" th:attr="aria-current=${menu == 'accounting-audit' ? 'page' : null}">회계 이력</a>
+            <a th:if="${!hiddenMenus.contains('ACCOUNTING_AUDIT')}" th:href="@{/accounting/audit}" th:attr="aria-current=${menu == 'accounting-audit' ? 'page' : null}">회계 이력</a>
           </th:block>
-          <a th:if="${me.admin or me.accountant}" th:href="@{/admin/accounts(view='settlement')}" th:attr="aria-current=${menu == 'settlement' ? 'page' : null}">월 지출 정산</a>
+          <a th:if="${(me.admin or me.accountant) and !hiddenMenus.contains('SETTLEMENT')}" th:href="@{/admin/accounts(view='settlement')}" th:attr="aria-current=${menu == 'settlement' ? 'page' : null}">월 지출 정산</a>
         </div>
       </details>
-      <details th:if="${me.admin}" th:open="${menu == 'admin' or menu == 'line'}">
+      <details th:if="${me.admin}" th:open="${menu == 'admin' or menu == 'line' or menu == 'menus'}">
         <summary th:replace="~{fragments :: menuGroup('settings', '시스템 관리')}"></summary>
         <div class="sidebar-links">
-          <a th:href="@{/admin}" th:attr="aria-current=${menu == 'admin' ? 'page' : null}">사용자·권한</a>
-          <a th:href="@{/admin/lines}" th:attr="aria-current=${menu == 'line' ? 'page' : null}">결재라인</a>
+          <a th:if="${!hiddenMenus.contains('USERS')}" th:href="@{/admin}" th:attr="aria-current=${menu == 'admin' ? 'page' : null}">사용자·권한</a>
+          <a th:if="${!hiddenMenus.contains('LINES')}" th:href="@{/admin/lines}" th:attr="aria-current=${menu == 'line' ? 'page' : null}">결재라인</a>
+          <a th:href="@{/admin/menus}" th:attr="aria-current=${menu == 'menus' ? 'page' : null}">메뉴 관리</a>
         </div>
       </details>
     </nav>
