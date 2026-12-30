@@ -28,7 +28,12 @@ public interface DocumentMapper {
     /** "승인 없음"으로 올린 문서를 사장님 승인이 필요한 문서로 바꾼다. */
     void requireApproval(@Param("id") Long id);
 
-    int nextNumber(@Param("type") DocumentType type, @Param("year") int year);
+    default int nextNumber(DocumentType type, int year) {
+        advanceNumber(type, year);
+        return readNumber(type, year);
+    }
+    void advanceNumber(@Param("type") DocumentType type, @Param("year") int year);
+    int readNumber(@Param("type") DocumentType type, @Param("year") int year);
 
     int countPending(@Param("approverId") Long approverId);
 

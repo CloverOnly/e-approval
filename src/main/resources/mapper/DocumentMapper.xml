@@ -49,11 +49,12 @@
     </update>
 
     <!-- 순번 행을 잠그고 1을 더한다. 동시에 올려도 한 명씩 차례로 번호를 받는다. -->
-    <select id="nextNumber" resultType="int" flushCache="true" affectData="true">
-        INSERT INTO document_sequences (doc_type, doc_year, last_no)
-        VALUES (#{type}, #{year}, 1)
+    <insert id="advanceNumber">
+        INSERT INTO document_sequences (doc_type, doc_year, last_no) VALUES (#{type}, #{year}, 1)
         ON CONFLICT (doc_type, doc_year) DO UPDATE SET last_no = document_sequences.last_no + 1
-        RETURNING last_no
+    </insert>
+    <select id="readNumber" resultType="int" useCache="false" flushCache="true">
+        SELECT last_no FROM document_sequences WHERE doc_type = #{type} AND doc_year = #{year}
     </select>
 
     <!-- 결재라인에서 다른 사장님을 정한 문서는 뺀다 -->
