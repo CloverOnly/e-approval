@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@//${ERP_ORACLE_HOST:127.0.0.1}:${ERP_ORACLE_PORT:1522}/${ERP_ORACLE_SERVICE:FREEPDB1}
+    username: PAPERICO_APP
+    password: ${ERP_ORACLE_PASSWORD}
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      maximum-pool-size: 5
+      connection-init-sql: "ALTER SESSION SET TIME_ZONE = 'Asia/Seoul'"
+  flyway:
+    locations: classpath:db/oracle
+    baseline-on-migrate: false
+mybatis:
+  mapper-locations: classpath:mapper-oracle/*.xml
+  configuration:
+    jdbc-type-for-null: VARCHAR

@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * 화면 요청부터 DB, PDF까지 이어서 확인한다. PostgreSQL이 있어야 하므로 TEST_DB_URL이 없으면 건너뛴다.
  * 접수 권한 말고는 자료를 지우지 않고 테스트마다 새 사용자를 만든다.
  */
+@org.springframework.test.context.ActiveProfiles("postgresql")
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = ".+")

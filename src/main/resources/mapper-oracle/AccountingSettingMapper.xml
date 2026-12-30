@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.AccountingSettingMapper">
+
+    <select id="findAll" resultType="com.company.approval.corpcard.AccountingSettingMapper$Value">
+        SELECT setting_key, setting_value FROM accounting_settings
+    </select>
+
+    <insert id="save">
+        MERGE INTO accounting_settings t USING (SELECT #{key} AS setting_key, #{value} AS setting_value FROM dual) s
+        ON (t.setting_key = s.setting_key)
+        WHEN MATCHED THEN UPDATE SET t.setting_value = s.setting_value
+        WHEN NOT MATCHED THEN INSERT (setting_key, setting_value) VALUES (s.setting_key, s.setting_value)
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM accounting_settings WHERE setting_key = #{key}
+    </delete>
+
+    <select id="findTaxDefaults" resultType="com.company.approval.corpcard.AccountingSettingMapper$TaxDefault">
+        SELECT account_name, vat_status FROM account_tax_defaults ORDER BY account_name
+    </select>
+
+    <insert id="saveTaxDefault">
+        MERGE INTO account_tax_defaults t USING (SELECT #{accountName} AS account_name, #{vatStatus} AS vat_status FROM dual) s
+        ON (t.account_name = s.account_name)
+        WHEN MATCHED THEN UPDATE SET t.vat_status = s.vat_status
+        WHEN NOT MATCHED THEN INSERT (account_name, vat_status) VALUES (s.account_name, s.vat_status)
+    </insert>
+
+    <delete id="deleteTaxDefault">
+        DELETE FROM account_tax_defaults WHERE account_name = #{accountName}
+    </delete>
+</mapper>

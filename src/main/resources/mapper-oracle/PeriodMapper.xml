@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.closing.PeriodMapper">
+
+    <insert id="createIfMissing" statementType="CALLABLE">
+        BEGIN INSERT INTO accounting_periods (period_month) VALUES (#{month});
+        EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;
+    </insert>
+
+    <select id="lockShared" resultType="string" flushCache="true" useCache="false">
+        SELECT status FROM accounting_periods WHERE period_month = #{month} FOR UPDATE
+    </select>
+
+    <select id="lockAlone" resultType="string" flushCache="true" useCache="false">
+        SELECT status FROM accounting_periods WHERE period_month = #{month} FOR UPDATE
+    </select>
+
+    <update id="changeStatus">
+        UPDATE accounting_periods SET status = #{status} WHERE period_month = #{month}
+    </update>
+
+    <select id="isClosed" resultType="boolean">
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM accounting_periods WHERE period_month = #{month} AND status = 'CLOSED') THEN 1 ELSE 0 END FROM dual
+    </select>
+
+    <insert id="insertEvent">
+        INSERT INTO period_events (period_month, action, reason, check_result, user_id)
+        VALUES (#{month}, #{action}, #{reason}, #{checkResult,jdbcType=CLOB}, #{userId})
+    </insert>
+
+    <select id="findEvents" resultType="com.company.approval.closing.PeriodMapper$Event">
+        SELECT e.period_month, e.action, e.reason, e.check_result AS check_result, u.name AS user_name, e.created_at
+          FROM period_events e JOIN users u ON u.id = e.user_id
+         WHERE e.period_month = #{month} ORDER BY e.id
+    </select>
+
+    <select id="findMonths" resultType="com.company.approval.closing.PeriodMapper$MonthRow">
+        SELECT m.month, CASE WHEN p.status = 'CLOSED' THEN 1 ELSE 0 END AS closed, m.transaction_count, m.amount
+          FROM (SELECT month, sum(cnt) AS transaction_count, sum(amount) AS amount
+                  FROM (SELECT TRUNC(used_on, 'MM') AS month, count(*) AS cnt, sum(amount) AS amount
+                          FROM card_transactions GROUP BY TRUNC(used_on, 'MM')
+                         UNION ALL SELECT DISTINCT period_month, 0, 0 FROM period_events) x
+                 GROUP BY month) m
+          LEFT JOIN accounting_periods p ON p.period_month = m.month
+         ORDER BY m.month DESC
+         FETCH FIRST 60 ROWS ONLY
+    </select>
+
+    <sql id="monthStatements">
+        SELECT s.id, s.issuer, s.original_name, s.declared_total, s.imported_total
+          FROM card_statements s
+         WHERE s.status = 'IMPORTED' AND EXISTS (
+               SELECT 1 FROM card_transactions t WHERE t.statement_id = s.id
+                  AND t.used_on &gt;= #{month} AND t.used_on &lt; ADD_MONTHS(#{month}, 1))
+    </sql>
+
+    <select id="findUncheckedStatements" resultType="com.company.approval.closing.PeriodMapper$StatementTotal">
+        <include refid="monthStatements"/> AND (s.declared_total &lt;&gt; s.imported_total OR (s.declared_total IS NULL AND s.imported_total IS NOT NULL) OR (s.declared_total IS NOT NULL AND s.imported_total IS NULL)) ORDER BY s.id
+    </select>
+
+    <select id="findStatements" resultType="com.company.approval.closing.PeriodMapper$StatementTotal">
+        <include refid="monthStatements"/> ORDER BY s.id
+    </select>
+
+    <select id="countOpenVouchers" resultType="int">
+        SELECT (SELECT count(*) FROM card_payments p JOIN documents d ON d.id = p.document_id
+                 WHERE p.discarded_at IS NULL AND d.status &lt;&gt; 'APPROVED'
+                   AND p.paid_on &gt;= #{month} AND p.paid_on &lt; ADD_MONTHS(#{month}, 1))
+             + (SELECT count(*) FROM card_voucher_reversals r JOIN documents d ON d.id = r.document_id
+                  LEFT JOIN card_payments p ON p.document_id = r.original_document_id
+                 WHERE r.discarded_at IS NULL AND d.status &lt;&gt; 'APPROVED'
+                   AND COALESCE(p.paid_on, (SELECT min(t.used_on) FROM card_voucher_links l JOIN card_transactions t ON t.id = l.transaction_id
+                                             WHERE l.document_id = r.original_document_id))
+                       BETWEEN #{month} AND (ADD_MONTHS(#{month}, 1) - 1)) FROM dual
+    </select>
+
+    <!-- PDF를 받은 기록은 결재 이력이 아니라서 뺀다. 반려는 사유가 있는 approvals에서 읽는다 -->
+    <select id="findDecisions" resultType="com.company.approval.closing.PeriodMapper$Decision">
+        SELECT d.doc_no, x.action, x.user_name, x.created_at, x.reason
+          FROM (SELECT a.document_id, a.action, u.name AS user_name, a.created_at, NULL AS reason
+                  FROM audit_logs a JOIN users u ON u.id = a.user_id
+                 WHERE a.action NOT LIKE '%받기' AND a.action NOT LIKE '%반려'
+                 UNION ALL
+                SELECT p.document_id, '반려', p.approver_name, p.decided_at, p.reason FROM approvals p WHERE p.result = 'REJECTED') x
+          JOIN documents d ON d.id = x.document_id
+         WHERE x.document_id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+         ORDER BY d.doc_no, x.created_at
+    </select>
+
+    <!-- 입금전표의 대변과 예전 양식 출금전표의 차변은 voucher_details의 계정과목에 있다.
+         지금 양식의 출금전표에는 차변만 있으므로 대변은 회계 설정의 예금 계정으로 채운다. 정하지 않았으면 비어 있다 -->
+    <select id="findLines" resultType="com.company.approval.closing.PeriodMapper$Line">
+        SELECT d.doc_no, d.written_on, x.side, x.account_name, x.description, x.amount
+          FROM (SELECT l.document_id, l.side, l.line_no, l.account_name, l.description, l.amount FROM voucher_lines l
+                 UNION ALL
+                SELECT v.document_id, CASE WHEN p.doc_type = 'PAYMENT' AND v.account_name IS NOT NULL THEN 'DEBIT' ELSE 'CREDIT' END, 0,
+                       COALESCE(v.account_name, (SELECT setting_value FROM accounting_settings WHERE setting_key = 'BANK_ACCOUNT')),
+                       v.payee, p.total_amount
+                  FROM voucher_details v JOIN documents p ON p.id = v.document_id AND p.doc_type IN ('DEPOSIT', 'PAYMENT')) x
+          JOIN documents d ON d.id = x.document_id
+         WHERE x.amount IS NOT NULL
+           AND x.document_id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+         ORDER BY d.doc_no, x.side DESC, x.line_no
+    </select>
+
+    <insert id="insertExport">
+        INSERT INTO tax_exports (period_month, closed, manifest, created_by) VALUES (#{month}, #{closed}, #{manifest,jdbcType=CLOB}, #{userId})
+    </insert>
+
+    <select id="findExports" resultType="com.company.approval.closing.PeriodMapper$Export">
+        SELECT e.id, e.closed, u.name AS user_name, e.created_at FROM tax_exports e JOIN users u ON u.id = e.created_by
+         WHERE e.period_month = #{month} ORDER BY e.id DESC FETCH FIRST 20 ROWS ONLY
+    </select>
+</mapper>

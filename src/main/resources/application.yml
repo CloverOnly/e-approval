@@ -3,10 +3,10 @@ spring:
     name: e-approval
   config:
     import: "optional:file:.env[.properties]"   # 비밀번호는 .env에서 읽는다
-  datasource:
-    url: jdbc:postgresql://localhost:${DB_PORT:5432}/approval   # .env에 DB_PORT가 없으면 5432
-    username: approval
-    password: ${DB_PASSWORD}
+  profiles:
+    default: oracle
+  flyway:
+    clean-disabled: true
   servlet:
     multipart:
       max-file-size: 15MB       # 사진 한 장

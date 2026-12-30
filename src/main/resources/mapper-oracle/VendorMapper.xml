@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.vendor.VendorMapper">
+
+    <sql id="columns">
+        id, name, business_no, ceo_name, business_type, business_item, address, phone, fax,
+        manager_name, manager_phone, email, bank_name, account_no, account_holder, memo
+    </sql>
+
+    <!-- 사업자등록번호는 -를 빼고 비교해, -가 있든 없든 찾는다 -->
+    <select id="search" resultType="com.company.approval.vendor.Vendor">
+        SELECT <include refid="columns"/>
+          FROM vendors
+        <if test="q != null">
+         WHERE INSTR(lower(name), lower(#{q})) > 0
+            OR INSTR(replace(business_no, '-', ''), replace(#{q}, '-', '')) > 0
+        </if>
+         ORDER BY name
+    </select>
+
+    <select id="findNames" resultType="string">
+        SELECT name FROM vendors ORDER BY name
+    </select>
+
+    <select id="findById" resultType="com.company.approval.vendor.Vendor">
+        SELECT <include refid="columns"/> FROM vendors WHERE id = #{id}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO vendors (name, business_no, ceo_name, business_type, business_item, address, phone, fax,
+                             manager_name, manager_phone, email, bank_name, account_no, account_holder, memo)
+        VALUES (#{name}, #{businessNo}, #{ceoName}, #{businessType}, #{businessItem}, #{address}, #{phone}, #{fax},
+                #{managerName}, #{managerPhone}, #{email}, #{bankName}, #{accountNo}, #{accountHolder}, #{memo})
+    </insert>
+
+    <update id="update">
+        UPDATE vendors
+           SET name = #{name}, business_no = #{businessNo}, ceo_name = #{ceoName},
+               business_type = #{businessType}, business_item = #{businessItem}, address = #{address},
+               phone = #{phone}, fax = #{fax}, manager_name = #{managerName}, manager_phone = #{managerPhone},
+               email = #{email}, bank_name = #{bankName}, account_no = #{accountNo},
+               account_holder = #{accountHolder}, memo = #{memo}, updated_at = CURRENT_TIMESTAMP
+         WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM vendors WHERE id = #{id}
+    </delete>
+</mapper>

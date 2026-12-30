@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.voucher.VoucherMapper">
+
+    <!-- 입금처는 예전 양식 출금전표의 지급처와 같은 칸(payee)에 저장한다 -->
+    <select id="findDeposit" resultType="com.company.approval.voucher.DepositForm">
+        SELECT account_name, payee AS payer FROM voucher_details WHERE document_id = #{documentId}
+    </select>
+
+    <!-- 지금 양식은 두 칸이 모두 비어 있다. 그래도 null 대신 빈 폼을 받아야 한다 -->
+    <select id="findPayment" resultType="com.company.approval.voucher.PaymentForm">
+        SELECT account_name, payee FROM voucher_details WHERE document_id = #{documentId}
+    </select>
+
+    <select id="findLines" resultType="com.company.approval.voucher.VoucherLine">
+        SELECT account_name, description, amount
+          FROM voucher_lines
+         WHERE document_id = #{documentId} AND side = #{side}
+         ORDER BY line_no
+    </select>
+
+    <!-- 줄 번호가 같은 차변과 대변을 화면의 한 줄로 합친다 -->
+    <resultMap id="transferRow" type="com.company.approval.voucher.TransferRow">
+        <association property="debit" javaType="com.company.approval.voucher.VoucherLine">
+            <result property="accountName" column="debit_account"/>
+            <result property="description" column="debit_description"/>
+            <result property="amount" column="debit_amount"/>
+        </association>
+        <association property="credit" javaType="com.company.approval.voucher.VoucherLine">
+            <result property="accountName" column="credit_account"/>
+            <result property="description" column="credit_description"/>
+            <result property="amount" column="credit_amount"/>
+        </association>
+    </resultMap>
+
+    <select id="findTransferRows" resultMap="transferRow">
+        SELECT de.account_name AS debit_account, de.description AS debit_description, de.amount AS debit_amount,
+               cr.account_name AS credit_account, cr.description AS credit_description, cr.amount AS credit_amount
+          FROM voucher_lines de
+          JOIN voucher_lines cr ON cr.document_id = de.document_id AND cr.line_no = de.line_no AND cr.side = 'CREDIT'
+         WHERE de.document_id = #{documentId} AND de.side = 'DEBIT'
+         ORDER BY de.line_no
+    </select>
+
+    <insert id="insertDetail">
+        INSERT INTO voucher_details (document_id, account_name, payee)
+        VALUES (#{documentId}, #{accountName}, #{payee})
+    </insert>
+
+    <insert id="insertLine">
+        INSERT INTO voucher_lines (document_id, side, line_no, account_name, description, amount)
+        VALUES (#{documentId}, #{side}, #{lineNo}, #{line.accountName}, #{line.description}, #{line.amount})
+    </insert>
+
+    <delete id="deleteLines">
+        DELETE FROM voucher_lines WHERE document_id = #{documentId}
+    </delete>
+
+    <delete id="deleteDetail">
+        DELETE FROM voucher_details WHERE document_id = #{documentId}
+    </delete>
+</mapper>

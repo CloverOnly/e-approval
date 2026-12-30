@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.voucher.CardVoucherMapper">
+
+    <insert id="insertLink">
+        INSERT INTO card_voucher_links (transaction_id, document_id, payable_account)
+        VALUES (#{transactionId}, #{documentId}, #{payableAccount})
+    </insert>
+
+    <select id="findLinks" resultType="com.company.approval.corpcard.voucher.CardVoucherMapper$Links">
+        SELECT count(*) AS total, COUNT(CASE WHEN l.released_at IS NULL THEN 1 END) AS active,
+               COALESCE(SUM(CASE WHEN l.released_at IS NULL THEN t.amount END), 0) AS amount, max(l.payable_account) AS payable_account
+          FROM card_voucher_links l JOIN card_transactions t ON t.id = l.transaction_id
+         WHERE l.document_id = #{documentId}
+    </select>
+
+    <select id="findTransactionIds" resultType="long">
+        SELECT l.transaction_id
+          FROM card_voucher_links l JOIN documents d ON d.id = l.document_id
+         WHERE l.document_id = #{documentId} AND (l.released_at IS NULL OR d.status = 'APPROVED')
+         ORDER BY l.transaction_id
+    </select>
+
+    <update id="release">
+        UPDATE card_voucher_links SET released_at = CURRENT_TIMESTAMP, release_reason = #{reason}
+         WHERE document_id = #{documentId} AND released_at IS NULL
+    </update>
+
+    <insert id="insertReversal">
+        INSERT INTO card_voucher_reversals (document_id, original_document_id, reason) VALUES (#{documentId}, #{originalId}, #{reason})
+    </insert>
+
+    <select id="findReversal" resultType="com.company.approval.corpcard.voucher.CardVoucherMapper$Reversal">
+        SELECT r.document_id, r.original_document_id, r.reason, d.status AS original_status, CASE WHEN r.discarded_at IS NOT NULL THEN 1 ELSE 0 END AS discarded
+          FROM card_voucher_reversals r JOIN documents d ON d.id = r.original_document_id
+         WHERE r.document_id = #{documentId}
+    </select>
+
+    <select id="findReversalOf" resultType="long">
+        SELECT document_id FROM card_voucher_reversals WHERE original_document_id = #{originalId} AND discarded_at IS NULL
+    </select>
+
+    <insert id="insertPayment">
+        INSERT INTO card_payments (issuer, paid_on, amount, payable_account, document_id, created_by)
+        VALUES (#{p.issuer}, #{p.paidOn}, #{p.amount}, #{p.payableAccount}, #{p.documentId}, #{userId})
+    </insert>
+
+    <select id="findPayment" resultType="com.company.approval.corpcard.voucher.CardVoucherMapper$Payment">
+        SELECT document_id, issuer, paid_on, amount, payable_account, CASE WHEN discarded_at IS NOT NULL THEN 1 ELSE 0 END AS discarded FROM card_payments WHERE document_id = #{documentId}
+    </select>
+
+    <update id="updatePayment">
+        UPDATE card_payments SET paid_on = #{paidOn}, amount = #{amount} WHERE document_id = #{documentId}
+    </update>
+
+    <update id="discardPayment">
+        UPDATE card_payments SET discarded_at = CURRENT_TIMESTAMP WHERE document_id = #{documentId}
+    </update>
+
+    <update id="discardReversal">
+        UPDATE card_voucher_reversals SET discarded_at = CURRENT_TIMESTAMP WHERE document_id = #{documentId}
+    </update>
+
+    <!-- 카드와 상관없는 초안과, 연결을 풀어 쓸모없어진 초안은 보여주지 않는다 -->
+    <select id="search" resultType="com.company.approval.corpcard.voucher.CardVoucherMapper$Row">
+        SELECT v.id, v.doc_no, v.doc_type, v.status, v.title, v.total_amount, v.writer_id, v.writer_name, v.written_on, v.kind,
+               v.transaction_count, v.released, v.reversal_id
+          FROM (SELECT d.*, l.transaction_count, CASE WHEN l.transaction_count > 0 AND l.active_count = 0 THEN 1 ELSE 0 END AS released, CASE WHEN COALESCE(r.discarded_at, p.discarded_at) IS NOT NULL THEN 1 ELSE 0 END AS discarded, rv.document_id AS reversal_id,
+                       CASE WHEN r.document_id IS NOT NULL THEN 'REVERSAL' WHEN p.document_id IS NOT NULL THEN 'PAYMENT'
+                            WHEN l.transaction_count > 0 THEN 'CARD' ELSE 'OTHER' END AS kind,
+                       COALESCE(l.used_on, p.paid_on, op.paid_on, d.written_on) AS month_day
+                  FROM documents d
+                  LEFT JOIN card_voucher_reversals r ON r.document_id = d.id
+                  LEFT JOIN card_voucher_reversals rv ON rv.original_document_id = d.id AND rv.discarded_at IS NULL
+                  LEFT JOIN card_payments p ON p.document_id = d.id
+                  LEFT JOIN card_payments op ON op.document_id = r.original_document_id
+                 CROSS APPLY (SELECT count(*) AS transaction_count, COUNT(CASE WHEN k.released_at IS NULL THEN 1 END) AS active_count,
+                                            min(t.used_on) AS used_on
+                                       FROM card_voucher_links k JOIN card_transactions t ON t.id = k.transaction_id
+                                      WHERE k.document_id = COALESCE(r.original_document_id, d.id)) l
+                 WHERE d.doc_type IN ('DEPOSIT', 'PAYMENT', 'TRANSFER')) v
+         WHERE v.month_day &gt;= #{month} AND v.month_day &lt; ADD_MONTHS(#{month}, 1)
+           AND v.discarded = 0 AND NOT (v.kind = 'OTHER' AND v.status = 'DRAFT')
+           AND NOT (v.kind = 'CARD' AND v.released = 1 AND v.status IN ('DRAFT', 'REJECTED'))
+         ORDER BY v.written_on, v.id
+    </select>
+</mapper>

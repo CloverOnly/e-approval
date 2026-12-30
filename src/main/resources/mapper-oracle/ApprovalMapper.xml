@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.approval.ApprovalMapper">
+
+    <select id="findLatest" resultType="com.company.approval.approval.Approval">
+        SELECT id, document_id, approver_id, approver_name, result, reason, signature, pdf_file,
+               content_sha256, pdf_sha256, ip, decided_at
+          FROM approvals
+         WHERE document_id = #{documentId}
+         ORDER BY id DESC
+         FETCH FIRST 1 ROWS ONLY
+    </select>
+
+    <insert id="insert">
+        INSERT INTO approvals (document_id, approver_id, approver_name, result, reason, signature, pdf_file,
+                               content_sha256, pdf_sha256, ip, decided_at)
+        VALUES (#{documentId}, #{approverId}, #{approverName}, #{result}, #{reason}, #{signature}, #{pdfFile},
+                #{contentSha256}, #{pdfSha256}, #{ip}, #{decidedAt})
+    </insert>
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.line.LineMapper">
+
+    <select id="findTypes" resultType="com.company.approval.document.DocumentType">
+        SELECT doc_type FROM approval_line_approvers
+    </select>
+
+    <!-- 로그인이 막혔거나 사장님 권한을 잃은 사람은 뺀다. 그러면 다른 사장님이 승인할 수 있다. -->
+    <select id="findApprover" resultType="com.company.approval.user.User">
+        SELECT u.id, u.name, u.position_name
+          FROM approval_line_approvers a
+          JOIN users u ON u.id = a.approver_id
+          JOIN user_roles r ON r.user_id = u.id AND r.role = 'CEO'
+         WHERE a.doc_type = #{type} AND u.enabled = 1
+    </select>
+
+    <select id="isWithoutApproval" resultType="boolean">
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM approval_line_approvers WHERE doc_type = #{type} AND approver_id IS NULL) THEN 1 ELSE 0 END FROM dual
+    </select>
+
+    <delete id="delete">
+        DELETE FROM approval_line_approvers WHERE doc_type = #{type}
+    </delete>
+
+    <insert id="insert">
+        INSERT INTO approval_line_approvers (doc_type, approver_id) VALUES (#{type}, #{userId})
+    </insert>
+</mapper>

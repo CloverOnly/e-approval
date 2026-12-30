@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/approval
+    username: approval
+    password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration
+mybatis:
+  mapper-locations: classpath:mapper/*.xml

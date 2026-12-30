@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.notice.NoticeMapper">
+
+    <select id="findLatest" resultType="com.company.approval.notice.Notice">
+        SELECT id, title, writer_name, created_at
+          FROM notices
+         ORDER BY id DESC
+         OFFSET #{offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+
+    <select id="findById" resultType="com.company.approval.notice.Notice">
+        SELECT id, title, content, writer_id, writer_name, created_at FROM notices WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="ID">
+        INSERT INTO notices (title, content, writer_id, writer_name)
+        VALUES (#{title}, #{content,jdbcType=CLOB}, #{writerId}, #{writerName})
+    </insert>
+
+    <update id="update">
+        UPDATE notices SET title = #{title}, content = #{content,jdbcType=CLOB}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM notices WHERE id = #{id}
+    </delete>
+</mapper>

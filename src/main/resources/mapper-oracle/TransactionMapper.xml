@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.corpcard.TransactionMapper">
+
+    <!-- 승인과 그 취소들을 더해 0원이고 살아 있는 전표가 하나도 없으면 더 처리할 것이 없다 -->
+    <sql id="settled">
+        (t.settled_sum = 0 AND NOT EXISTS (
+            SELECT 1 FROM card_transactions f JOIN card_voucher_links fl ON fl.transaction_id = f.id AND fl.released_at IS NULL
+             WHERE f.id = COALESCE(t.original_id, t.id) OR f.original_id = COALESCE(t.original_id, t.id)))
+    </sql>
+
+    <!-- 목록에서 함께 쓰는 표. 전표는 풀리지 않은 연결만 본다 -->
+    <sql id="tables">
+          FROM (SELECT x.*, (SELECT sum(f.amount) FROM card_transactions f
+                              WHERE f.id = COALESCE(x.original_id, x.id) OR f.original_id = COALESCE(x.original_id, x.id)) AS settled_sum
+                  FROM card_transactions x) t
+          JOIN corporate_cards c ON c.id = t.card_id
+          LEFT JOIN users u ON u.id = t.user_id
+          LEFT JOIN card_voucher_links l ON l.transaction_id = t.id AND l.released_at IS NULL
+          LEFT JOIN documents d ON d.id = l.document_id
+          LEFT JOIN evidence_requests r ON r.transaction_id = t.id AND r.resolved_at IS NULL
+    </sql>
+
+    <sql id="columns">
+        t.id, t.card_id, t.statement_id, t.row_no, t.used_on, t.approval_no, t.kind, t.original_id, t.merchant_name,
+        t.business_no, t.amount, t.supply_amount, t.vat_amount, t.vat_source, t.currency, t.foreign_amount, t.user_id,
+        t.purpose, t.vendor_name, t.account_name, t.evidence_status, t.lost_reason, t.proof_status, t.vat_status,
+        t.dedupe_key, t.version,
+        c.issuer || ' ' || c.card_name || ' (' || c.last4 || ')' AS card_label, u.name AS user_name,
+        (SELECT count(*) FROM evidences e WHERE e.transaction_id = t.id AND e.removed_at IS NULL) AS evidence_count,
+        CASE WHEN <include refid="settled"/> THEN 1 ELSE 0 END AS settled,
+        d.id AS document_id, d.doc_no AS document_no, d.status AS document_status,
+        r.kind AS request_kind, r.message AS request_message
+    </sql>
+
+    <sql id="suggestion">
+        <!-- 계정과목 추천: 사업자번호, 거래처, 가맹점 이름 순서로 가장 최근에 처리한 것을 찾는다 -->
+          OUTER APPLY (
+            SELECT p.account_name, CASE WHEN p.business_no = t.business_no THEN '같은 사업자번호'
+                                        WHEN p.vendor_name = t.vendor_name THEN '같은 거래처' ELSE '같은 가맹점' END
+                                   || ' · ' || to_char(p.used_on, 'YYYY.MM.DD') AS reason
+              FROM card_transactions p
+             WHERE t.account_name IS NULL AND p.account_name IS NOT NULL
+               AND (p.business_no = t.business_no OR p.vendor_name = t.vendor_name OR p.merchant_name = t.merchant_name)
+             ORDER BY CASE WHEN p.business_no = t.business_no THEN 1 WHEN p.business_no IS NOT NULL AND t.business_no IS NOT NULL THEN 0 END DESC NULLS LAST, CASE WHEN p.vendor_name = t.vendor_name THEN 1 WHEN p.vendor_name IS NOT NULL AND t.vendor_name IS NOT NULL THEN 0 END DESC NULLS LAST,
+                      p.used_on DESC, p.id DESC
+             FETCH FIRST 1 ROWS ONLY) s
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="ID">
+        INSERT INTO card_transactions (card_id, statement_id, row_no, used_on, approval_no, kind, original_id, merchant_name,
+               business_no, amount, supply_amount, vat_amount, vat_source, currency, foreign_amount, user_id, purpose,
+               vendor_name, account_name, vat_status, dedupe_key)
+        VALUES (#{cardId}, #{statementId}, #{rowNo}, #{usedOn}, #{approvalNo}, #{kind}, #{originalId}, #{merchantName},
+               #{businessNo}, #{amount}, #{supplyAmount}, #{vatAmount}, #{vatSource}, #{currency}, #{foreignAmount}, #{userId},
+               #{purpose}, #{vendorName}, #{accountName}, #{vatStatus}, #{dedupeKey})
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM card_transactions WHERE statement_id = #{statementId}
+    </delete>
+
+    <select id="existsKey" resultType="boolean">
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM card_transactions WHERE dedupe_key = #{dedupeKey}) THEN 1 ELSE 0 END FROM dual
+    </select>
+
+    <select id="findById" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/> <include refid="tables"/> WHERE t.id = #{id}
+    </select>
+
+    <select id="findByIds" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/>, s.account_name AS suggested_account, s.reason AS suggested_reason
+        <include refid="tables"/> <include refid="suggestion"/>
+         WHERE t.id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+         ORDER BY t.used_on, t.id
+    </select>
+
+    <select id="lock" resultType="long" flushCache="true">
+        SELECT id FROM card_transactions
+         WHERE id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+         ORDER BY id
+           FOR UPDATE
+    </select>
+
+    <select id="lockDocuments" resultType="com.company.approval.document.DocumentStatus" flushCache="true">
+        SELECT d.status
+          FROM documents d
+          JOIN card_voucher_links l ON l.document_id = d.id AND l.released_at IS NULL
+         WHERE l.transaction_id = #{id}
+           FOR UPDATE OF d.status
+    </select>
+
+    <sql id="conditions">
+        <where>
+            <if test="s.from != null">t.used_on &gt;= #{s.from} AND t.used_on &lt; #{s.to}</if>
+            <if test="s.userId != null">AND t.user_id = #{s.userId}</if>
+            <if test="s.noUser">AND t.user_id IS NULL</if>
+            <if test="s.issuer != null">AND c.issuer = #{s.issuer}</if>
+            <if test="s.cardId != null">AND t.card_id = #{s.cardId}</if>
+            <if test="s.merchant != null">AND INSTR(lower(t.merchant_name), lower(#{s.merchant})) &gt; 0</if>
+            <if test="s.account != null">AND t.account_name = #{s.account}</if>
+            <if test="s.noAccount">AND t.account_name IS NULL</if>
+            <if test="s.evidenceKind != null">
+                AND EXISTS (SELECT 1 FROM evidences e WHERE e.transaction_id = t.id AND e.removed_at IS NULL AND e.kind = #{s.evidenceKind})
+            </if>
+            <if test="s.evidenceStatus != null">AND t.evidence_status = #{s.evidenceStatus}</if>
+            <if test="s.missingOnly">AND <include refid="missing"/></if>
+            <if test="s.hasVoucher != null">AND CASE WHEN d.id IS NOT NULL THEN 1 ELSE 0 END = #{s.hasVoucher}</if>
+            <if test="s.documentStatus != null">AND d.status = #{s.documentStatus}</if>
+            <if test="s.check != null">
+                <choose>
+                    <when test="s.check.name() == 'NO_USER'">AND t.user_id IS NULL AND NOT <include refid="settled"/></when>
+                    <when test="s.check.name() == 'MISSING_EVIDENCE'">AND <include refid="missing"/></when>
+                    <when test="s.check.name() == 'UNREVIEWED'">AND <include refid="needed"/> AND t.evidence_status IN ('SUBMITTED', 'NEEDS_REVIEW', 'LOST')</when>
+                    <when test="s.check.name() == 'NO_PURPOSE'">AND <include refid="needed"/> AND t.purpose IS NULL</when>
+                    <when test="s.check.name() == 'NO_ACCOUNT'">AND t.account_name IS NULL AND NOT <include refid="settled"/></when>
+                    <when test="s.check.name() == 'NO_VOUCHER'">AND d.id IS NULL AND NOT <include refid="settled"/></when>
+                    <when test="s.check.name() == 'NOT_APPROVED'">AND d.status &lt;&gt; 'APPROVED'</when>
+                    <when test="s.check.name() == 'UNMATCHED_CANCEL'">AND t.kind &lt;&gt; 'APPROVAL' AND t.original_id IS NULL</when>
+                    <when test="s.check.name() == 'OVER_CANCEL'">AND t.original_id IS NOT NULL AND t.settled_sum &lt; 0</when>
+                    <otherwise>
+                        AND t.kind = 'APPROVAL' AND EXISTS (
+                            SELECT 1 FROM card_transactions o
+                             WHERE o.card_id = t.card_id AND o.used_on = t.used_on AND o.amount = t.amount AND o.kind = 'APPROVAL'
+                               AND (o.merchant_name = t.merchant_name OR (o.merchant_name IS NULL AND t.merchant_name IS NULL)) AND o.id &lt;&gt; t.id)
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 영수증을 내야 하는데 아직 없는 거래. 보완 요청은 다시 내야 하므로 함께 센다 -->
+    <sql id="needed">(t.kind = 'APPROVAL' AND NOT <include refid="settled"/>)</sql>
+    <sql id="missing">(<include refid="needed"/> AND t.evidence_status IN ('NONE', 'SUPPLEMENT'))</sql>
+
+    <select id="search" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/>, s.account_name AS suggested_account, s.reason AS suggested_reason
+        <include refid="tables"/>
+        <include refid="suggestion"/>
+        <include refid="conditions"/>
+         ORDER BY
+        <choose>
+            <when test="s.sort.name() == 'AMOUNT'">t.amount</when>
+            <when test="s.sort.name() == 'MERCHANT'">t.merchant_name</when>
+            <when test="s.sort.name() == 'USER'">u.name</when>
+            <otherwise>t.used_on</otherwise>
+        </choose>
+        <if test="s.desc">DESC</if> NULLS LAST, t.id DESC
+         OFFSET #{s.offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT count(*) <include refid="tables"/> <include refid="conditions"/>
+    </select>
+
+    <select id="summary" resultType="com.company.approval.corpcard.TransactionMapper$Summary">
+        SELECT COALESCE(sum(t.amount), 0) AS total_amount, count(*) AS total_count,
+               COUNT(CASE WHEN <include refid="needed"/> AND t.evidence_status NOT IN ('NONE', 'SUPPLEMENT', 'LOST') THEN 1 END) AS submitted_count,
+               COUNT(CASE WHEN <include refid="missing"/> THEN 1 END) AS missing_count,
+               COALESCE(SUM(CASE WHEN <include refid="missing"/> THEN t.amount END), 0) AS missing_amount,
+               COUNT(CASE WHEN d.id IS NULL AND NOT <include refid="settled"/> THEN 1 END) AS no_voucher_count,
+               COUNT(CASE WHEN d.status = 'APPROVED' THEN 1 END) AS approved_count
+        <include refid="tables"/> <include refid="conditions"/>
+    </select>
+
+    <select id="summaryByUser" resultType="com.company.approval.corpcard.TransactionMapper$UserSummary">
+        SELECT u.name AS user_name, COUNT(CASE WHEN <include refid="needed"/> THEN 1 END) AS needed_count,
+               COUNT(CASE WHEN <include refid="needed"/> AND t.evidence_status NOT IN ('NONE', 'SUPPLEMENT', 'LOST') THEN 1 END) AS submitted_count,
+               COUNT(CASE WHEN <include refid="missing"/> THEN 1 END) AS missing_count,
+               COALESCE(SUM(CASE WHEN <include refid="missing"/> THEN t.amount END), 0) AS missing_amount
+        <include refid="tables"/> <include refid="conditions"/>
+         GROUP BY u.id, u.name
+         ORDER BY missing_count DESC, u.name NULLS FIRST
+    </select>
+
+    <!-- 직원 본인의 내역. 내야 할 것을 먼저 보여준다 -->
+    <select id="findOwn" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/> <include refid="tables"/>
+         WHERE t.user_id = #{userId}
+        <if test="missingOnly">AND <include refid="missing"/></if>
+         ORDER BY CASE WHEN <include refid="missing"/> THEN 1 ELSE 0 END DESC, t.used_on DESC, t.id DESC
+         FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <select id="countOwnMissing" resultType="int">
+        SELECT count(*) <include refid="tables"/> WHERE t.user_id = #{userId} AND <include refid="missing"/>
+    </select>
+
+    <select id="countOwnRequests" resultType="int">
+        SELECT count(*) FROM evidence_requests r JOIN card_transactions t ON t.id = r.transaction_id
+         WHERE t.user_id = #{userId} AND r.resolved_at IS NULL
+    </select>
+
+    <select id="latestDay" resultType="java.time.LocalDate">
+        SELECT max(used_on) FROM card_transactions
+    </select>
+
+    <select id="findOriginals" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/> <include refid="tables"/>
+         WHERE t.card_id = #{cardId} AND t.approval_no = #{approvalNo} AND t.kind = 'APPROVAL' AND t.used_on &lt;= #{usedOn}
+    </select>
+
+    <update id="update">
+        UPDATE card_transactions
+           SET user_id = #{userId}, purpose = #{purpose}, vendor_name = #{vendorName}, account_name = #{accountName},
+               supply_amount = #{supplyAmount}, vat_amount = #{vatAmount}, vat_source = #{vatSource},
+               vat_status = #{vatStatus}, proof_status = #{proofStatus}, evidence_status = #{evidenceStatus},
+               lost_reason = #{lostReason}, version = version + 1
+         WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <select id="findByStatement" resultType="com.company.approval.corpcard.CardTransaction">
+        SELECT <include refid="columns"/> <include refid="tables"/> WHERE t.statement_id = #{statementId} ORDER BY t.row_no
+    </select>
+</mapper>

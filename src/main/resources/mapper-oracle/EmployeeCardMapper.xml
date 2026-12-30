@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.card.EmployeeCardMapper">
+
+    <select id="findCard" resultType="com.company.approval.card.EmployeeCard">
+        SELECT hire_date, department, job, employment_type, birth_date, gender, phone, email, address,
+               emergency_name, emergency_relation, emergency_phone
+          FROM employee_cards
+         WHERE user_id = #{userId}
+    </select>
+
+    <select id="findHistories" resultType="com.company.approval.card.CardHistory">
+        SELECT title, detail, start_month, end_month
+          FROM employee_histories
+         WHERE user_id = #{userId} AND kind = #{kind}
+         ORDER BY line_no
+    </select>
+
+    <!-- 사진은 새로 올렸을 때만 updatePhotoName으로 바꾼다 -->
+    <insert id="saveCard">
+        MERGE INTO employee_cards t USING (SELECT #{userId} AS user_id, CAST(#{card.hireDate,jdbcType=DATE} AS DATE) AS hire_date, #{card.department,jdbcType=VARCHAR} AS department, #{card.job,jdbcType=VARCHAR} AS job, #{card.employmentType,jdbcType=VARCHAR} AS employment_type, CAST(#{card.birthDate,jdbcType=DATE} AS DATE) AS birth_date, #{card.gender,jdbcType=VARCHAR} AS gender, #{card.phone,jdbcType=VARCHAR} AS phone, #{card.email,jdbcType=VARCHAR} AS email, #{card.address,jdbcType=VARCHAR} AS address, #{card.emergencyName,jdbcType=VARCHAR} AS emergency_name, #{card.emergencyRelation,jdbcType=VARCHAR} AS emergency_relation, #{card.emergencyPhone,jdbcType=VARCHAR} AS emergency_phone FROM dual) s
+        ON (t.user_id = s.user_id)
+        WHEN MATCHED THEN UPDATE SET t.hire_date = s.hire_date, t.department = s.department, t.job = s.job, t.employment_type = s.employment_type, t.birth_date = s.birth_date, t.gender = s.gender, t.phone = s.phone, t.email = s.email, t.address = s.address, t.emergency_name = s.emergency_name, t.emergency_relation = s.emergency_relation, t.emergency_phone = s.emergency_phone, t.updated_at = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT (user_id, hire_date, department, job, employment_type, birth_date, gender, phone, email, address, emergency_name, emergency_relation, emergency_phone) VALUES (s.user_id, s.hire_date, s.department, s.job, s.employment_type, s.birth_date, s.gender, s.phone, s.email, s.address, s.emergency_name, s.emergency_relation, s.emergency_phone)
+    </insert>
+
+    <delete id="deleteHistories">
+        DELETE FROM employee_histories WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertHistory">
+        INSERT INTO employee_histories (user_id, kind, line_no, title, detail, start_month, end_month)
+        VALUES (#{userId}, #{kind}, #{lineNo}, #{line.title}, #{line.detail}, #{line.startMonth}, #{line.endMonth})
+    </insert>
+
+    <select id="findPhotoName" resultType="string">
+        SELECT photo_name FROM employee_cards WHERE user_id = #{userId}
+    </select>
+
+    <update id="updatePhotoName">
+        UPDATE employee_cards SET photo_name = #{photoName} WHERE user_id = #{userId}
+    </update>
+</mapper>

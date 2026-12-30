@@ -67,7 +67,7 @@ public class Document {
     public int getVersion() { return version; }
     public void setVersion(int version) { this.version = version; }
 
-    public String getTitle() { return title; }
+    public String getTitle() { return title == null ? "" : title; }
     public void setTitle(String title) { this.title = title; }
 
     public OffsetDateTime getSubmittedAt() { return submittedAt; }

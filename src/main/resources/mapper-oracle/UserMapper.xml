@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.user.UserMapper">
+
+    <sql id="columns">id, login_id, password_hash, name, position_name, enabled, must_change_password</sql>
+
+    <select id="countUsers" resultType="int">
+        SELECT count(*) FROM users
+    </select>
+
+    <select id="findByLoginId" resultType="com.company.approval.user.User">
+        SELECT <include refid="columns"/>
+          FROM users
+         WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findById" resultType="com.company.approval.user.User">
+        SELECT <include refid="columns"/>
+          FROM users
+         WHERE id = #{id}
+    </select>
+
+    <select id="findAll" resultType="com.company.approval.user.User">
+        SELECT u.id, u.login_id, u.name, u.position_name, u.enabled, u.must_change_password, b.granted_days
+          FROM users u
+          LEFT JOIN leave_balances b ON b.user_id = u.id AND b.leave_year = #{year}
+         ORDER BY u.id
+    </select>
+
+    <select id="findRoles" resultType="string">
+        SELECT role FROM user_roles WHERE user_id = #{userId} ORDER BY role
+    </select>
+
+    <!-- 저장한 뒤 DB가 만든 id를 user.id에 넣어준다 -->
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="id" keyColumn="ID">
+        INSERT INTO users (login_id, password_hash, name, position_name, enabled, must_change_password)
+        VALUES (#{loginId}, #{passwordHash}, #{name}, #{positionName}, #{enabled}, #{mustChangePassword})
+    </insert>
+
+    <update id="updateUser">
+        UPDATE users
+           SET name = #{name}, position_name = #{positionName}, enabled = #{enabled}
+         WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE users
+           SET password_hash = #{passwordHash}, must_change_password = #{mustChange}
+         WHERE id = #{id}
+    </update>
+
+    <insert id="insertRole">
+        INSERT INTO user_roles (user_id, role) VALUES (#{userId}, #{role})
+    </insert>
+
+    <delete id="deleteRoles">
+        DELETE FROM user_roles WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="saveGrantedDays">
+        MERGE INTO leave_balances t USING (SELECT #{userId} AS user_id, #{year} AS leave_year, #{days} AS granted_days FROM dual) s
+        ON (t.user_id = s.user_id AND t.leave_year = s.leave_year)
+        WHEN MATCHED THEN UPDATE SET t.granted_days = s.granted_days
+        WHEN NOT MATCHED THEN INSERT (user_id, leave_year, granted_days) VALUES (s.user_id, s.leave_year, s.granted_days)
+    </insert>
+</mapper>

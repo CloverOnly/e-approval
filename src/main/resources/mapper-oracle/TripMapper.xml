@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.trip.TripMapper">
+
+    <select id="findDetail" resultType="com.company.approval.trip.TripForm">
+        SELECT start_date, end_date, destination, visit_place, companions, transport, purpose, plan
+          FROM trip_details
+         WHERE document_id = #{documentId}
+    </select>
+
+    <select id="findExpenses" resultType="com.company.approval.trip.TripExpense">
+        SELECT item_name, amount, note
+          FROM trip_expenses
+         WHERE document_id = #{documentId}
+         ORDER BY line_no
+    </select>
+
+    <insert id="insertDetail">
+        INSERT INTO trip_details (document_id, start_date, end_date, destination,
+                                  visit_place, companions, transport, purpose, plan)
+        VALUES (#{documentId}, #{form.startDate}, #{form.endDate}, #{form.destination},
+                #{form.visitPlace}, #{form.companions}, #{form.transport}, #{form.purpose}, #{form.plan})
+    </insert>
+
+    <insert id="insertExpense">
+        INSERT INTO trip_expenses (document_id, line_no, item_name, amount, note)
+        VALUES (#{documentId}, #{lineNo}, #{line.itemName}, #{line.amount}, #{line.note})
+    </insert>
+
+    <delete id="deleteExpenses">
+        DELETE FROM trip_expenses WHERE document_id = #{documentId}
+    </delete>
+
+    <delete id="deleteDetail">
+        DELETE FROM trip_details WHERE document_id = #{documentId}
+    </delete>
+</mapper>

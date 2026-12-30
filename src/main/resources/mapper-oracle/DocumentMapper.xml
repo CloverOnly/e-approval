@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.company.approval.document.DocumentMapper">
+
+    <sql id="columns">
+        d.id, d.doc_type, d.doc_no, d.status, d.writer_id, d.writer_name, d.writer_position,
+        d.written_on, d.total_amount, d.version, d.title, d.submitted_at, d.approver_id,
+        d.needs_approval
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="ID">
+        INSERT INTO documents (doc_type, writer_id, writer_name, writer_position, written_on, total_amount, title)
+        VALUES (#{docType}, #{writerId}, #{writerName}, #{writerPosition}, #{writtenOn}, #{totalAmount}, #{title})
+    </insert>
+
+    <select id="findById" resultType="com.company.approval.document.Document">
+        SELECT <include refid="columns"/> FROM documents d WHERE d.id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.company.approval.document.Document">
+        SELECT <include refid="columns"/> FROM documents d WHERE d.id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 승인되었거나 결재 대기 중인 문서는 조건에 맞지 않아 한 행도 바뀌지 않는다 -->
+    <update id="updateContent">
+        UPDATE documents
+           SET status = 'DRAFT', writer_name = #{writerName}, writer_position = #{writerPosition},
+               written_on = #{writtenOn}, total_amount = #{totalAmount}, title = #{title},
+               version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = #{id} AND status IN ('DRAFT', 'REJECTED')
+    </update>
+
+    <update id="submit">
+        UPDATE documents
+           SET status = #{status}, doc_no = #{docNo}, approver_id = #{approverId},
+               needs_approval = #{needsApproval},
+               submitted_at = CURRENT_TIMESTAMP, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = #{id} AND status = 'DRAFT'
+    </update>
+
+    <update id="changeStatus">
+        UPDATE documents
+           SET status = #{to}, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = #{id} AND status = #{from}
+    </update>
+
+    <update id="requireApproval">
+        UPDATE documents SET needs_approval = 1 WHERE id = #{id}
+    </update>
+
+    <!-- 순번 행을 잠그고 1을 더한다. 동시에 올려도 한 명씩 차례로 번호를 받는다. -->
+    <update id="advanceNumber" statementType="CALLABLE">
+        BEGIN
+          UPDATE document_sequences SET last_no = last_no + 1
+           WHERE doc_type = #{type} AND doc_year = #{year};
+          IF SQL%ROWCOUNT = 0 THEN
+            BEGIN
+              INSERT INTO document_sequences (doc_type, doc_year, last_no) VALUES (#{type}, #{year}, 1);
+            EXCEPTION WHEN DUP_VAL_ON_INDEX THEN
+              UPDATE document_sequences SET last_no = last_no + 1
+               WHERE doc_type = #{type} AND doc_year = #{year};
+            END;
+          END IF;
+        END;
+    </update>
+    <select id="readNumber" resultType="int" useCache="false" flushCache="true">
+        SELECT last_no FROM document_sequences WHERE doc_type = #{type} AND doc_year = #{year}
+    </select>
+
+    <!-- 결재라인에서 다른 사장님을 정한 문서는 뺀다 -->
+    <sql id="waitingFor">d.status = 'PENDING' AND (d.approver_id IS NULL OR d.approver_id = #{approverId})</sql>
+
+    <select id="countPending" resultType="int">
+        SELECT count(*) FROM documents d WHERE <include refid="waitingFor"/>
+    </select>
+
+    <!-- 직원은 본인 문서만, 사장님(seesAll)은 올라온 문서까지 본다 -->
+    <select id="search" resultType="com.company.approval.document.Document">
+        SELECT <include refid="columns"/>,
+               (SELECT count(*) FROM attachments a WHERE a.document_id = d.id) AS photo_count
+          FROM documents d
+         WHERE <include refid="visibleDocuments"/>
+        <if test="decidedOnly">AND d.status IN ('APPROVED', 'REJECTED')</if>
+        <if test="waitingOnly">
+            <bind name="approverId" value="viewerId"/>
+            AND <include refid="waitingFor"/>
+        </if>
+        <if test="s.status != null">AND d.status = #{s.status}</if>
+        <if test="submittedOnly">AND d.submitted_at IS NOT NULL AND d.status &lt;&gt; 'DRAFT'</if>
+        <include refid="filters"/>
+    </select>
+
+    <sql id="visibleDocuments">
+        (d.writer_id = #{viewerId} <if test="seesAll">OR d.status &lt;&gt; 'DRAFT'</if>)
+    </sql>
+
+    <!-- 상태를 바꿔 볼 수 있도록 현재 검색에서 각 상태의 전체 건수를 구한다 -->
+    <select id="countByStatus" resultType="com.company.approval.document.DocumentMapper$StatusCount">
+        SELECT d.status, count(*) AS total
+          FROM documents d
+         WHERE <include refid="visibleDocuments"/>
+        <include refid="searchConditions"/>
+         GROUP BY d.status
+    </select>
+
+    <!-- 회수해서 작성 중인 문서는 세지 않는다 -->
+    <select id="countSubmittedSince" resultType="long">
+        SELECT count(*)
+          FROM documents d
+         WHERE <include refid="visibleDocuments"/>
+           AND d.status &lt;&gt; 'DRAFT'
+           AND d.submitted_at &gt;= #{from}
+    </select>
+
+    <!-- 접수함은 오래된 문서도 모두 보여주고, 홈의 미리보기만 건수를 제한한다 -->
+    <select id="searchReceiving" resultType="com.company.approval.document.Document">
+        SELECT <include refid="columns"/>,
+               (SELECT count(*) FROM attachments a WHERE a.document_id = d.id) AS photo_count
+          FROM documents d
+         WHERE d.status = 'RECEIVING'
+        <include refid="keywords"/>
+        <include refid="latestFirst"/>
+        <if test="limit != null">FETCH FIRST #{limit} ROWS ONLY</if>
+    </select>
+
+    <!-- 접수했거나 접수 단계에서 반려한 문서. 상태를 고르지 않으면 아직 끝나지 않은 문서만 나온다 -->
+    <select id="searchReceived" resultType="com.company.approval.document.Document">
+        SELECT <include refid="columns"/>,
+               (SELECT count(*) FROM attachments a WHERE a.document_id = d.id) AS photo_count
+          FROM documents d
+         WHERE d.status = <choose><when test="s.status != null">#{s.status}</when><otherwise>'PENDING'</otherwise></choose>
+           AND d.status NOT IN ('DRAFT', 'RECEIVING')
+           AND EXISTS (SELECT 1 FROM document_receipts m WHERE m.document_id = d.id)
+        <include refid="filters"/>
+    </select>
+
+    <!-- 목록에서 함께 쓰는 검색 조건, 순서, 쪽 나누기 -->
+    <sql id="filters">
+        <include refid="searchConditions"/>
+        <include refid="latestFirst"/>
+         OFFSET #{s.offset} ROWS FETCH NEXT #{limit} ROWS ONLY
+    </sql>
+
+    <sql id="searchConditions">
+        <include refid="keywords"/>
+        <if test="s.from != null">AND d.written_on &gt;= #{s.from}</if>
+        <if test="s.to != null">AND d.written_on &lt;= #{s.to}</if>
+    </sql>
+
+    <sql id="keywords">
+        <if test="s.type != null">AND d.doc_type = #{s.type}</if>
+        <if test="s.q != null and !s.q.isBlank()">
+            AND INSTR(lower(d.doc_no || ' ' || d.writer_name || ' ' || d.title), lower(#{s.q})) &gt; 0
+        </if>
+    </sql>
+
+    <sql id="latestFirst">ORDER BY COALESCE(d.submitted_at, d.created_at) DESC, d.id DESC</sql>
+</mapper>
