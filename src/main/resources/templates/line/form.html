@@ -3,11 +3,12 @@
 <head th:replace="~{fragments :: head('결재라인')}"></head>
 <body>
 <header th:replace="~{fragments :: header('line')}"></header>
-<main class="wrap narrow">
+<main class="wrap">
   <h1 th:text="${saved == null} ? '결재라인 등록' : '결재라인 고치기'">결재라인 등록</h1>
   <th:block th:replace="~{fragments :: messages}"></th:block>
   <p class="message error" th:if="${#lists.isEmpty(approvers)}">사장님 권한이 있는 계정이 없습니다. "관리"에서 먼저 만들어주세요.</p>
-  <form method="post" data-once class="card stack" th:action="${saved == null} ? @{/admin/lines} : @{/admin/lines/{t}(t=${saved.type.path})}">
+  <form method="post" data-once class="card" th:action="${saved == null} ? @{/admin/lines} : @{/admin/lines/{t}(t=${saved.type.path})}">
+    <div class="grid">
     <label>신청서
       <select name="type" required th:if="${saved == null}">
         <option value="">고르세요</option>
@@ -20,6 +21,7 @@
         <option th:each="u : ${approvers}" th:value="${u.id}" th:selected="${saved?.approver != null ? saved.approver.id == u.id : #lists.size(approvers) == 1 and !(saved?.withoutApproval ?: false)}" th:text="${u.name + (u.positionName == null ? '' : ' ' + u.positionName)}"></option>
         <option th:value="${T(com.company.approval.line.LineForm).WITHOUT_APPROVAL}" th:selected="${saved?.withoutApproval ?: false}">없음 (접수하면 결재 완료)</option>
       </select></label>
+    </div>
     <div class="actions">
       <button class="primary" type="submit" th:text="${saved == null} ? '등록' : '저장'">등록</button>
       <a class="button" th:href="@{/admin/lines}">목록</a>

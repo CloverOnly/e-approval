@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' - 파페리코'">파페리코</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" th:href="@{/css/app.css(brand=9)}">
+  <link rel="stylesheet" th:href="@{/css/app.css(brand=10)}">
   <link rel="stylesheet" th:href="@{/css/paper.css}">
   <!-- 팝업 창이면 화면을 그리기 전에 표시해 메뉴가 잠깐 보였다 사라지지 않게 한다 (app.js의 openPopup) -->
   <script>if (window.name.startsWith('popup-')) document.documentElement.classList.add('popup');</script>
   <script defer th:src="@{/js/app.js}"></script>
-  <link rel="stylesheet" th:if="${settlementView}" th:href="@{/css/settlement.css(brand=2)}">
+  <link rel="stylesheet" th:if="${settlementView}" th:href="@{/css/settlement.css(brand=3)}">
   <script type="module" th:if="${settlementView}" th:src="@{/js/settlement.js(v=3)}"></script>
 </head>
 <body>

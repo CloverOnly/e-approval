@@ -3,12 +3,12 @@
 <head th:replace="~{fragments :: head('회계 설정')}"></head>
 <body>
 <header th:replace="~{fragments :: header('accounting-settings')}"></header>
-<main class="wrap"><div class="narrow">
+<main class="wrap"><div>
   <h1>회계 설정</h1>
   <th:block th:replace="~{fragments :: messages}"></th:block>
   <p class="sub">세무 기준은 프로그램이 정하지 않습니다. 세무사무실과 확인한 내용으로 정해주세요.</p>
   <section class="card">
-    <form method="post" data-once th:action="@{/accounting/settings}"><div class="stack">
+    <form method="post" data-once th:action="@{/accounting/settings}"><div class="grid align-end">
       <label th:each="k : ${keys}"><span th:text="${k.label}"></span> <span class="sub" th:text="${k.description}"></span>
         <input th:if="${k.number}" type="number" min="0" max="99" th:name="${k.name()}" th:value="${values.get(k)}">
         <select th:unless="${k.number}" th:name="${k.name()}"><option value="">정하지 않음</option>

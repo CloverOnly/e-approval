@@ -8,7 +8,7 @@
   <main th:replace="~{accounting/settlement :: content}"></main>
 </th:block>
 <main class="wrap" th:unless="${settlementView}">
-  <div class="narrow">
+  <div>
     <h1 th:text="${kind.label}">계정과목</h1>
     <th:block th:replace="~{fragments :: messages}"></th:block>
     <p class="sub" th:text="${kind.description + ' 여기서 고치거나 지워도 이미 쓴 전표는 바뀌지 않습니다.'}"></p>

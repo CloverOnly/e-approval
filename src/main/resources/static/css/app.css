@@ -34,7 +34,7 @@ html, .side { scrollbar-gutter: stable; }
 [hidden] { display: none !important; }
 /* 모니터 폭을 다 쓴다 */
 .wrap { padding-inline: clamp(16px, 3vw, 40px); }
-/* 입력칸이 적은 화면은 칸이 길게 늘어나지 않게 좁게 두고, 메뉴와 왼쪽을 맞춘다 */
+/* 처음 로그인해 비밀번호만 바꾸는 상자에 쓴다 */
 .narrow { max-width: 760px; }
 main { padding-block: clamp(16px, 2.2vw, 28px) 64px; }
 h1 { margin: 0 0 20px; font-size: clamp(21px, 2.4vw, 26px); line-height: 1.25; letter-spacing: -.03em; }
@@ -95,6 +95,26 @@ section { margin-bottom: 34px; }
   .app-sidebar { position: sticky; top: var(--topbar); grid-column: 1; align-self: start; height: calc(100dvh - var(--topbar)); padding: 12px 10px; overflow-y: auto; color-scheme: dark; scrollbar-width: thin; }
   .app-sidebar nav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   body:has(> .app-header) > main { grid-column: 2; }
+
+  /* 내용이 적어도 목록, 표, 마지막 카드를 화면 아래까지 늘려 페이지를 채운다 */
+  html:not(.popup) body:has(> .app-header) > main { padding-bottom: clamp(16px, 2.2vw, 28px); }
+  html:not(.popup) body:has(> .app-header) > main,
+  html:not(.popup) body:has(> .app-header) > main > div:only-child { display: flex; flex-direction: column; }
+  .app-header ~ main > *, .app-header ~ main > div:only-child > * { flex-shrink: 0; }
+  .app-header ~ main > div:only-child,
+  .app-header ~ main > :is(.list, .table-scroll, .card:last-child:not(.narrow)),
+  .app-header ~ main > div:only-child > :is(.list, .table-scroll, .card:last-child) { flex-grow: 1; }
+  .app-header ~ main > .card:last-child, .app-header ~ main > div:only-child > .card:last-child { margin-bottom: 0; }
+  .app-header ~ main > .button { align-self: start; }
+  /* 세로로 늘어놓으면 위아래 여백이 겹치지 않고 더해지므로 문단 쪽 여백을 뺀다 */
+  .app-header ~ main > p:not(.notice), .app-header ~ main > div:only-child > p:not(.notice) { margin-top: 0; }
+  .app-header ~ main p:has(+ :is(.list, .table-scroll, .actions, .bulk, .totals)) { margin-bottom: 0; }
+  /* 대시보드는 카드 안의 공지 목록까지 늘린다 */
+  .dashboard > .card:last-child { display: flex; flex-direction: column; }
+  .dashboard > .card:last-child > .list { flex-grow: 1; }
+  /* 늘어난 목록에서 마지막 줄의 끝을 보여주고, 비었을 때의 안내는 가운데에 둔다 */
+  .app-header ~ main .list > li:last-child:not(.empty), .app-header ~ main .table tbody tr:last-child { box-shadow: 0 1px var(--line); }
+  .list:has(> .empty:only-child) { display: grid; align-items: center; }
 }
 
 /* 대시보드 */
@@ -106,6 +126,7 @@ section { margin-bottom: 34px; }
 .dashboard-counts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 /* 권한이 많아 카드가 다섯 장을 넘으면 한 줄에 세 장씩 놓는다 */
 @media (min-width: 1000px) { .dashboard-counts:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .dashboard-counts:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .dashboard-counts a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 4px 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface); text-decoration: none; }
 .dashboard-counts a:hover { background: var(--soft); }
 .dashboard-counts a > span { color: var(--sub); font-size: 14px; }
@@ -169,6 +190,8 @@ textarea { display: block; resize: vertical; }
 .message.error { background: var(--danger-bg); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .grid + .grid { margin-top: 14px; }
+/* 설명 길이가 달라도 입력칸의 줄을 맞춘다 */
+.grid.align-end { align-items: end; }
 .full { grid-column: 1 / -1; }
 fieldset { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .message, .notice { margin: 0 0 14px; padding: 12px 14px; background: var(--soft); border-radius: 8px; }
@@ -235,7 +258,7 @@ details form { padding-bottom: 18px; }
 }
 @media (min-width: 920px) { .popup .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 넓은 모니터에서 종이가 한 화면보다 훨씬 커지지 않게 한다 */
-.papers, .read-form { max-width: 1000px; margin-inline: auto; }
+.papers { max-width: 1000px; margin-inline: auto; }
 /* 너비를 정해 두지 않으면 칸이 좁아도 A4 너비(794px)로 버텨서 종이가 줄지 않고 잘린다 */
 .papers { width: 100%; }
 .papers .sheet { position: relative; margin-top: 10px; overflow: hidden; color-scheme: light; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 22px #20344f24; }

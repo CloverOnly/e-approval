@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('결재라인')}"></head>
 <body>
 <header th:replace="~{fragments :: header('line')}"></header>
-<main class="wrap narrow">
+<main class="wrap">
   <div class="title-bar">
     <h1>결재라인</h1>
     <div class="title-buttons"><a class="button primary" th:unless="${#lists.isEmpty(unregistered)}" th:href="@{/admin/lines/new}">결재라인 등록</a></div>

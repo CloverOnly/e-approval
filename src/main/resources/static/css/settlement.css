@@ -1,4 +1,9 @@
-.settlement { width: 100%; max-width: 1320px; margin-inline: auto; }
+.settlement { width: 100%; }
+/* 거래내역이 적어도 카드를 화면 아래까지 늘린다 */
+@media (min-width: 900px) {
+  .settlement > [data-panel] { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .settlement > [data-panel] > .settlement-list { flex-grow: 1; margin-bottom: 0; }
+}
 .settlement-heading, .settlement-list-heading {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
 }

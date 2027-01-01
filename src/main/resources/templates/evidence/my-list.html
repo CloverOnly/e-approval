@@ -3,7 +3,7 @@
 <head th:replace="~{fragments :: head('내 카드 내역')}"></head>
 <body>
 <header th:replace="~{fragments :: header('my-cards')}"></header>
-<main class="wrap"><div class="narrow">
+<main class="wrap"><div>
   <div class="title-bar"><h1>내 카드 내역</h1>
     <div class="title-buttons"><a class="button primary" th:href="@{/accounting/my/evidences/new}">영수증 먼저 올리기</a></div></div>
   <th:block th:replace="~{fragments :: messages}"></th:block>
