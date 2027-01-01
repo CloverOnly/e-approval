@@ -1,0 +1,23 @@
+# Always activate with the oracle profile on the server.
+# The public HTTPS tunnel must terminate TLS and forward only to this loopback port.
+server:
+  address: 127.0.0.1
+  port: 8081
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+
+spring:
+  thymeleaf:
+    cache: true
+
+app:
+  storage-dir: ${ERP_STORAGE_DIR}
+
+logging:
+  level:
+    com.company.approval: info

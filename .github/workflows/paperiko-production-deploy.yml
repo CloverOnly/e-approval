@@ -1,0 +1,38 @@
+name: 파페리코 ERP 운영 배포
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 승인 및 백업을 확인한 main 커밋의 전체 SHA
+        required: true
+        type: string
+      mode:
+        description: 실행 모드
+        required: true
+        default: check
+        type: choice
+        options: [check, deploy]
+
+permissions: {}
+concurrency:
+  group: paperiko-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, paperiko-deploy]
+    timeout-minutes: 20
+    steps:
+      - name: 승인 커밋 확인 및 ERP 전용 배포 요청
+        env:
+          TARGET_COMMIT: ${{ inputs.commit }}
+          WORKFLOW_COMMIT: ${{ github.sha }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET_COMMIT" =~ ^[0-9a-f]{40}$ && "$TARGET_COMMIT" == "$WORKFLOW_COMMIT" ]]
+          [[ "$MODE" == check || "$MODE" == deploy ]]
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+            paperiko-release "paperiko-release $MODE $TARGET_COMMIT"

@@ -10,13 +10,32 @@
 | 포트(로컬만) | 1521 | 1522 |
 | 서비스 | FREEPDB1 | FREEPDB1(별도 컨테이너 내부) |
 | 앱 계정 | MOA_APP | PAPERICO_APP |
-| Compose 프로젝트 | 기존 프로젝트 | paperico-oracle |
-| 데이터 볼륨 | 기존 볼륨 | paperico-oracle_oracle-data |
+| Podman 컨테이너 | moa-oracle | paperico-oracle |
+| 데이터 볼륨 | 기존 볼륨 | paperico-oracle-data |
 | 라이선스 | 기존 구성 | Oracle Free |
 
 Oracle Free 설치 전 서버의 가용 메모리/디스크를 확인한다. 새 컨테이너는 DB 메모리 외에도 OS/컨테이너 자원이 필요하다. DB 포트를 외부에 노출하지 않는다.
 
-## Ubuntu 서버에서 최초 설치
+## 실제 서버 구성 (2026-12-31 확인)
+
+Ubuntu 서버는 Docker가 아닌 **rootless Podman**을 사용한다. 모아줘와 파페리코 모두 기존 Oracle 공식 이미지를 재사용한다. 실제 파페리코 컨테이너는 paperico-oracle, 로컬 포트 1522, 볼륨 paperico-oracle-data로 생성되어 healthy 상태이며, FREEPDB1의 PAPERICO_APP 계정도 생성되었다. 비밀번호는 서버의 ~/.config/paperico-oracle/app.env에 저장되어 있다. 기존 MOA 컨테이너는 수정하지 않는다.
+
+Windows 개발 PC에서 프로젝트의 다음 스크립트를 실행하여 비밀번호를 출력하지 않고 .env를 갱신한 다음 SSH 터널을 개설한다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Connect-PapericoOracle.ps1
+```
+
+터널을 유지한 채 별도 PowerShell에서 ERP를 실행한다.
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = 'oracle'
+.\gradlew.bat bootRun
+```
+
+Flyway 마이그레이션 및 ERP 기능은 실제 연결 후 검증한다. 현재 서버에 컨테이너가 이미 있으므로 아래 대체 Docker 구성으로 중복 설치하지 않는다.
+
+## 대체 환경에서 최초 설치 (Docker 개발 환경 전용)
 
 1. 기존 MOA와 별도 디렉터리에 이 ERP의 소스를 배치한다. 예: /home/yj/paperico-erp. 기존 MOA 파일, .env 및 볼륨은 수정하지 않는다.
 2. 배치된 디렉터리에서 아래 명령으로 서버 환경 파일을 준비한다. 기존 파일이 있으면 덮어쓰지 않는다.
@@ -52,7 +71,7 @@ docker compose -f compose.oracle.yaml up -d --wait --wait-timeout 600
 docker compose -f compose.oracle.yaml ps
 ```
 
-4. JDK 25 및 Gradle 의존성이 준비되었으면 앱을 빌드하고 실행한다. 기본 Oracle 프로필에서 Flyway가 ERP 전용 계정에 신규 테이블을 생성한다.
+4. JDK 17 및 Gradle 의존성이 준비되었으면 앱을 빌드하고 실행한다. 기본 Oracle 프로필에서 Flyway가 ERP 전용 계정에 신규 테이블을 생성한다.
 
 ```bash
 bash gradlew clean bootJar

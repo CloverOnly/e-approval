@@ -1,0 +1,18 @@
+[Unit]
+Description=Paperiko ERP (paperiko.cloveronly.com)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/paperiko-erp
+Environment=SPRING_PROFILES_ACTIVE=oracle,production
+Environment=ERP_STORAGE_DIR=%h/paperiko-erp/files
+ExecStart=%h/paperiko-erp/java/bin/java -jar %h/paperiko-erp/app.jar
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+TimeoutStopSec=45
+
+[Install]
+WantedBy=default.target
