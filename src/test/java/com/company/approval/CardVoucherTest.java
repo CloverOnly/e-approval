@@ -54,7 +54,7 @@ class CardVoucherTest extends CardTestSupport {
         assertEquals("DRAFT", statusOf(id), "자동으로 상신하지 않는다");
         assertEquals(Map.of("복리후생비", 22000L, "미지급금", -22000L), net(id));
 
-        long deductible = register(row(7, "20000003", "공제가게", 5500, 500L, "승인")).getFirst();
+        long deductible = register(row(7, "20000003", "공제가게", 5500, 500L, "승인")).get(0);
         ready(deductible, "소모품비", "UNKNOWN");
         assertTrue(createRefused(deductible).contains("부가세 공제 여부"));
         ready(deductible, "소모품비", "DEDUCTIBLE");
@@ -88,32 +88,35 @@ class CardVoucherTest extends CardTestSupport {
 
     @Test
     void 취소만_남은_달은_차변과_대변이_뒤집힌다() throws Exception {
-        long id = register(row(3, "20000009", "환불가게", 4000, null, "취소")).getFirst();
+        long id = register(row(3, "20000009", "환불가게", 4000, null, "취소")).get(0);
         ready(id, "소모품비", "NON_DEDUCTIBLE");
         assertEquals(Map.of("소모품비", -4000L, "미지급금", 4000L), net(create(id)));
     }
 
     @Test
     void 동시에_만들어도_전표는_하나다() throws Exception {
-        long id = register(row(3, "20000010", "가게", 4000, null, "승인")).getFirst();
+        long id = register(row(3, "20000010", "가게", 4000, null, "승인")).get(0);
         ready(id, "소모품비", "NON_DEDUCTIBLE");
         Callable<Boolean> work = () -> {
             String url = postForm(accountant, "/accounting/vouchers", "ids", "" + id).getRedirectedUrl();
             return url.startsWith("/documents/transfer/");
         };
-        try (var pool = Executors.newFixedThreadPool(4)) {
+        var pool = Executors.newFixedThreadPool(4);
+        try {
             int made = 0;
             for (Future<Boolean> result : pool.invokeAll(List.of(work, work, work, work))) {
                 made += result.get() ? 1 : 0;
             }
             assertEquals(1, made);
+        } finally {
+            pool.shutdownNow();
         }
         assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM card_voucher_links WHERE transaction_id = ?", Long.class, id));
     }
 
     @Test
     void 초안_금액을_고치면_상신을_막고_올린_뒤에는_영수증도_잠긴다() throws Exception {
-        long transaction = register(row(3, "20000011", "가게", 4000, null, "승인")).getFirst();
+        long transaction = register(row(3, "20000011", "가게", 4000, null, "승인")).get(0);
         ready(transaction, "소모품비", "NON_DEDUCTIBLE");
         attach(staff, transaction);
         long id = create(transaction);
@@ -137,7 +140,7 @@ class CardVoucherTest extends CardTestSupport {
 
     @Test
     void 초안을_버리면_다시_만들_수_있고_버린_초안은_올릴_수_없다() throws Exception {
-        long transaction = register(row(3, "20000012", "가게", 4000, null, "승인")).getFirst();
+        long transaction = register(row(3, "20000012", "가게", 4000, null, "승인")).get(0);
         ready(transaction, "소모품비", "NON_DEDUCTIBLE");
         long id = create(transaction);
         send(accountant, "/accounting/vouchers/" + id + "/release", "reason", "계정 틀림");
@@ -147,7 +150,7 @@ class CardVoucherTest extends CardTestSupport {
 
     @Test
     void 승인된_전표는_취소_전표가_승인되어야_풀린다() throws Exception {
-        long transaction = register(row(3, "20000013", "가게", 11000, 1000L, "승인")).getFirst();
+        long transaction = register(row(3, "20000013", "가게", 11000, 1000L, "승인")).get(0);
         ready(transaction, "소모품비", "DEDUCTIBLE");
         long id = create(transaction);
         submitSaved(id);
@@ -185,7 +188,7 @@ class CardVoucherTest extends CardTestSupport {
 
     @Test
     void 통합_PDF에는_전표와_내역과_모든_영수증이_잘리지_않고_들어간다() throws Exception {
-        long transaction = register(row(3, "20000015", "긴영수증☃가게", 4000, null, "승인")).getFirst();
+        long transaction = register(row(3, "20000015", "긴영수증☃가게", 4000, null, "승인")).get(0);
         ready(transaction, "소모품비", "NON_DEDUCTIBLE");
         flash(staff, transaction, new MockMultipartFile("files", "보통.png", "image/png", receipt(700, 900)),
                 new MockMultipartFile("files", "길다.png", "image/png", receipt(600, 4200)),

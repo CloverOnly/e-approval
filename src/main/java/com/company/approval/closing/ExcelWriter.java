@@ -50,22 +50,20 @@ final class ExcelWriter implements AutoCloseable {
     }
 
     private void write(XSSFCell cell, Object value) {
-        switch (value) {
-            case null -> { }
-            case Number amount -> {
-                cell.setCellValue(amount.doubleValue());
-                cell.setCellStyle(number);
-            }
-            case LocalDate date -> {
-                cell.setCellValue(date);
-                cell.setCellStyle(day);
-            }
-            default -> {
-                String text = value.toString();
-                cell.setCellValue(text);
-                if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
-                    cell.setCellStyle(literal);
-                }
+        if (value == null) {
+            return;
+        }
+        if (value instanceof Number amount) {
+            cell.setCellValue(amount.doubleValue());
+            cell.setCellStyle(number);
+        } else if (value instanceof LocalDate date) {
+            cell.setCellValue(date);
+            cell.setCellStyle(day);
+        } else {
+            String text = value.toString();
+            cell.setCellValue(text);
+            if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+                cell.setCellStyle(literal);
             }
         }
     }

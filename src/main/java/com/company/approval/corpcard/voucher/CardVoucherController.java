@@ -58,7 +58,7 @@ public class CardVoucherController {
             List<Long> documents = voucherService.create(principal.getName(), ids, grouping);
             if (documents.size() == 1) {
                 redirect.addFlashAttribute("message", "전표 초안을 만들었습니다. 확인하고 결재를 올려주세요.");
-                return editPage(documents.getFirst());
+                return editPage(documents.get(0));
             }
             redirect.addFlashAttribute("message", "전표 초안 " + documents.size() + "장을 만들었습니다. 하나씩 확인하고 결재를 올려주세요.");
         } catch (BusinessException e) {

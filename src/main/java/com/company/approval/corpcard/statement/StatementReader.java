@@ -34,8 +34,8 @@ public class StatementReader {
             case "pdf" -> PdfTableReader.read(content);
             default -> readExcel(content);
         };
-        while (!rows.isEmpty() && rows.getLast().stream().allMatch(String::isBlank)) {
-            rows.removeLast();
+        while (!rows.isEmpty() && rows.get(rows.size() - 1).stream().allMatch(String::isBlank)) {
+            rows.remove(rows.size() - 1);
         }
         if (rows.isEmpty()) {
             throw new BusinessException("파일에 내용이 없습니다. 첫 번째 시트에 내역이 있는지 확인해주세요.");

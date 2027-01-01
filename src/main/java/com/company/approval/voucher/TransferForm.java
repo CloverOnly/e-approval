@@ -37,8 +37,8 @@ public class TransferForm extends DocumentForm {
 
     @Override
     public String summary() {
-        return rows.isEmpty() ? "" : text(rows.getFirst().getDebit().getAccountName())
-                + " / " + text(rows.getFirst().getCredit().getAccountName());
+        return rows.isEmpty() ? "" : text(rows.get(0).getDebit().getAccountName())
+                + " / " + text(rows.get(0).getCredit().getAccountName());
     }
 
     @Override

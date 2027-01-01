@@ -132,7 +132,7 @@ final class PdfTableReader {
     private static List<Float> positions(List<Line> lines) {
         List<Float> result = new ArrayList<>();
         for (float at : lines.stream().map(Line::at).sorted().toList()) {
-            if (result.isEmpty() || at - result.getLast() > NEAR) {
+            if (result.isEmpty() || at - result.get(result.size() - 1) > NEAR) {
                 result.add(at);
             }
         }
@@ -158,10 +158,10 @@ final class PdfTableReader {
     private static List<String> textLines(List<Glyph> glyphs) {
         List<List<Glyph>> lines = new ArrayList<>();
         for (Glyph glyph : glyphs.stream().sorted(Comparator.comparing(Glyph::middle)).toList()) {
-            if (lines.isEmpty() || glyph.middle() - lines.getLast().getFirst().middle() > glyph.size() * 0.4f) {
+            if (lines.isEmpty() || glyph.middle() - lines.get(lines.size() - 1).get(0).middle() > glyph.size() * 0.4f) {
                 lines.add(new ArrayList<>());
             }
-            lines.getLast().add(glyph);
+            lines.get(lines.size() - 1).add(glyph);
         }
         return lines.stream().map(PdfTableReader::textLine).toList();
     }

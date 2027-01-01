@@ -51,7 +51,7 @@ public class PurchaseForm extends DocumentForm {
         if (items.isEmpty()) {
             return "";
         }
-        return text(items.getFirst().getItemName()) + (items.size() > 1 ? " 외 " + (items.size() - 1) + "건" : "");
+        return text(items.get(0).getItemName()) + (items.size() > 1 ? " 외 " + (items.size() - 1) + "건" : "");
     }
 
     @Override

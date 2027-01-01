@@ -35,7 +35,7 @@ public class DepositForm extends DocumentForm {
 
     @Override
     public String summary() {
-        return text(accountName) + " " + (lines.isEmpty() ? "" : text(lines.getFirst().getDescription()));
+        return text(accountName) + " " + (lines.isEmpty() ? "" : text(lines.get(0).getDescription()));
     }
 
     @Override

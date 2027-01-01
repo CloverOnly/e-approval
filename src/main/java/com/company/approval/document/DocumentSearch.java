@@ -22,7 +22,7 @@ public class DocumentSearch {
     }
 
     public int getPage() { return page; }
-    public void setPage(int page) { this.page = Math.clamp(page, 0, 100_000); }
+    public void setPage(int page) { this.page = Math.max(0, Math.min(page, 100_000)); }
 
     public DocumentType getType() { return type; }
     public void setType(DocumentType type) { this.type = type; }

@@ -86,7 +86,7 @@ class CardPeriodTest extends CardTestSupport {
         List<Map<String, Object>> events = jdbc.queryForList(
                 "SELECT action, reason, check_result::text AS problems FROM period_events WHERE period_month = ? ORDER BY id", firstDay());
         assertEquals(List.of("CLOSE", "REOPEN"), events.stream().map(event -> event.get("action")).toList());
-        assertTrue(events.getFirst().get("problems").toString().contains("전표 없음"));
+        assertTrue(events.get(0).get("problems").toString().contains("전표 없음"));
         assertThrows(DataAccessException.class, () -> jdbc.update("DELETE FROM period_events WHERE period_month = ?", firstDay()));
         assertThrows(DataAccessException.class, () -> jdbc.update("UPDATE period_events SET reason = 'x' WHERE period_month = ?", firstDay()));
         assertTrue(page(accountant, "/accounting/periods?month=" + month).contains("영수증 추가"));
@@ -98,7 +98,7 @@ class CardPeriodTest extends CardTestSupport {
         jdbc.update("UPDATE corporate_card_holders SET started_on = DATE '1000-01-01' WHERE card_id = ?", cardId);
         long statement = upload((HEADER + row(1, "30000021", "가게", 1000, null, "승인")).getBytes(StandardCharsets.UTF_8), "명세서.csv", 1000L);
         send(accountant, "/accounting/statements/" + statement + "/register");
-        long id = transactions(statement).getFirst();
+        long id = transactions(statement).get(0);
         finish(id);
         assertEquals(Map.of(), checks().entrySet().stream().filter(check -> check.getValue() > 0)
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
@@ -147,11 +147,12 @@ class CardPeriodTest extends CardTestSupport {
 
     @Test
     void 고치는_중이면_마감은_끝날_때까지_기다린다() throws Exception {
-        long id = register(row(1, "30000041", "가게", 1000, null, "승인")).getFirst();
+        long id = register(row(1, "30000041", "가게", 1000, null, "승인")).get(0);
         jdbc.update("INSERT INTO accounting_periods (period_month) VALUES (?) ON CONFLICT DO NOTHING", firstDay());
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch finish = new CountDownLatch(1);
-        try (var pool = Executors.newFixedThreadPool(2)) {
+        var pool = Executors.newFixedThreadPool(2);
+        try {
             Future<?> editing = pool.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
                 jdbc.queryForList("SELECT status FROM accounting_periods WHERE period_month = ? FOR SHARE", firstDay());
                 jdbc.update("UPDATE card_transactions SET account_name = '소모품비' WHERE id = ?", id);
@@ -167,6 +168,9 @@ class CardPeriodTest extends CardTestSupport {
             }
             editing.get(10, TimeUnit.SECONDS);
             closing.get(10, TimeUnit.SECONDS);
+        } finally {
+            finish.countDown();
+            pool.shutdownNow();
         }
         // 기다린 뒤에 세었으므로 방금 넣은 계정과목이 반영되어 있다
         assertFalse(jdbc.queryForObject("SELECT check_result::text FROM period_events WHERE period_month = ?", String.class, firstDay())
@@ -197,7 +201,7 @@ class CardPeriodTest extends CardTestSupport {
         assertEquals(5, files.size(), files.keySet().toString());
         assertEquals(1, names(files, "1_전표와 증빙/" + docNo(voucher)).size());
         assertEquals(1, names(files, "2_영수증/").size());
-        byte[] original = files.get(names(files, "3_카드 명세서 원본/").getFirst());
+        byte[] original = files.get(names(files, "3_카드 명세서 원본/").get(0));
         assertTrue(new String(original, StandardCharsets.UTF_8).startsWith(HEADER), "올린 파일 그대로다");
 
         String list = new String(files.get("파일목록.txt"), StandardCharsets.UTF_8);
@@ -238,7 +242,7 @@ class CardPeriodTest extends CardTestSupport {
         }
         byte[] combined = mvc.perform(get("/accounting/exports/vouchers.pdf").param("month", month).with(user(accountant)))
                 .andReturn().getResponse().getContentAsByteArray();
-        try (PDDocument pdf = Loader.loadPDF(combined); PDDocument one = Loader.loadPDF(files.get(names(files, "1_").getFirst()))) {
+        try (PDDocument pdf = Loader.loadPDF(combined); PDDocument one = Loader.loadPDF(files.get(names(files, "1_").get(0)))) {
             assertEquals(one.getNumberOfPages(), pdf.getNumberOfPages());
         }
 

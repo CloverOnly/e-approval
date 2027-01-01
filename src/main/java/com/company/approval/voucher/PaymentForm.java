@@ -32,7 +32,7 @@ public class PaymentForm extends DocumentForm {
 
     @Override
     public String summary() {
-        return lines.isEmpty() ? "" : text(lines.getFirst().getAccountName()) + " " + text(lines.getFirst().getDescription());
+        return lines.isEmpty() ? "" : text(lines.get(0).getAccountName()) + " " + text(lines.get(0).getDescription());
     }
 
     /** 예전 양식을 고치거나 복사하면 새 양식이 된다. 위쪽의 계정과목을 내역으로 옮기고 상대과목과 지급처는 버린다. */

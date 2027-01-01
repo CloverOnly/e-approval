@@ -126,7 +126,7 @@ public class StatementParser {
         if (found.size() != 1) {
             throw new CellException("끝 네 자리가 " + last4.group(1) + "인 카드가 등록되어 있지 않습니다.");
         }
-        return found.getFirst();
+        return found.get(0);
     }
 
     private LocalDate date(String cell, LocalDate uploadedOn) {

@@ -40,11 +40,14 @@ class DecisionFlowTest extends FlowTestSupport {
     void 승인을_두_번_눌러도_한_번만_처리된다() throws Exception {
         long id = submitTrip(staff);
         int seen = version(id);
-        try (var pool = Executors.newFixedThreadPool(2)) {
+        var pool = Executors.newFixedThreadPool(2);
+        try {
             Callable<Object> click = () -> mvc.perform(approve(id, seen, ceo, "CEO"));
             for (var result : pool.invokeAll(List.of(click, click))) {
                 result.get();
             }
+        } finally {
+            pool.shutdownNow();
         }
         assertThat(statusOf(id)).isEqualTo("APPROVED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM approvals WHERE document_id = ?", Integer.class, id)).isOne();

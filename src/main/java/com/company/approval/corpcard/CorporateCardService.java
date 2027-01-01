@@ -77,7 +77,7 @@ public class CorporateCardService {
             throw new BusinessException("등록되지 않은 카드입니다.");
         }
         List<CorporateCardMapper.Holder> holders = cardMapper.findHolders(cardId);
-        CorporateCardMapper.Holder last = holders.isEmpty() ? null : holders.getFirst();
+        CorporateCardMapper.Holder last = holders.isEmpty() ? null : holders.get(0);
         if (last != null && !startedOn.isAfter(last.endedOn() == null ? last.startedOn() : last.endedOn())) {
             throw new BusinessException("이전 담당 기간과 겹칩니다. 마지막 담당 기간보다 뒤의 날짜를 골라주세요.");
         }

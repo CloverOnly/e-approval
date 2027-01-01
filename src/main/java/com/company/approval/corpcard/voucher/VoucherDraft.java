@@ -30,16 +30,16 @@ final class VoucherDraft {
 
     static TransferForm of(List<CardTransaction> transactions, String payableAccount, String vatAccount) {
         List<Entry> entries = entries(transactions, vatAccount);
-        String month = transactions.getFirst().getUsedOn().getMonthValue() + "월 법인카드 " + transactions.size() + "건";
+        String month = transactions.get(0).getUsedOn().getMonthValue() + "월 법인카드 " + transactions.size() + "건";
         long payable = transactions.stream().mapToLong(CardTransaction::getAmount).sum();
         if (payable != 0) {
-            entries.add(new Entry(payableAccount, transactions.size() == 1 ? description(transactions.getFirst()) : month, -payable));
+            entries.add(new Entry(payableAccount, transactions.size() == 1 ? description(transactions.get(0)) : month, -payable));
         }
         TransferForm form = toForm(entries);
         if (form.getTotal() == 0) {
             throw new BusinessException("고른 내역의 금액이 서로 상쇄되어 전표에 적을 금액이 없습니다.");
         }
-        form.setWrittenOn(transactions.getLast().getUsedOn());   // 비용은 카드를 쓴 달에 적는다
+        form.setWrittenOn(transactions.get(transactions.size() - 1).getUsedOn());   // 비용은 카드를 쓴 달에 적는다
         return form;
     }
 

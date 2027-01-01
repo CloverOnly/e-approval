@@ -100,10 +100,13 @@ class SubmitFlowTest extends FlowTestSupport {
         List<Callable<Long>> tasks = IntStream.range(0, 12)
                 .<Callable<Long>>mapToObj(i -> () -> submitTrip(i % 2 == 0 ? staff : other)).toList();
         List<String> numbers = new ArrayList<>();
-        try (var pool = Executors.newFixedThreadPool(6)) {
+        var pool = Executors.newFixedThreadPool(6);
+        try {
             for (var result : pool.invokeAll(tasks)) {
                 numbers.add(docNo(result.get()));
             }
+        } finally {
+            pool.shutdownNow();
         }
         assertThat(numbers).doesNotHaveDuplicates().allMatch(no -> no.matches("출장-2027-\\d{3,}"));
     }

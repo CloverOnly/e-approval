@@ -41,8 +41,8 @@ class CardStatementTest extends CardTestSupport {
         send(accountant, "/accounting/statements/" + id + "/register");
         List<Long> ids = transactions(id);
         assertEquals(2, ids.size());
-        assertEquals(idOf(staff), transaction(ids.getFirst()).get("user_id"));
-        assertEquals(1000L, transaction(ids.getFirst()).get("vat_amount"));
+        assertEquals(idOf(staff), transaction(ids.get(0)).get("user_id"));
+        assertEquals(1000L, transaction(ids.get(0)).get("vat_amount"));
         assertNull(transaction(ids.get(1)).get("vat_amount"), "명세서에 없는 부가세는 계산해 넣지 않는다");
         assertNull(transaction(ids.get(1)).get("vat_source"));
         assertTrue(page(accountant, "/accounting/statements/" + id).contains("등록한 내역"));
@@ -82,7 +82,7 @@ class CardStatementTest extends CardTestSupport {
     void MS949_CSV와_엑셀도_읽는다() throws Exception {
         long csv = upload((HEADER + row(3, "44440001", "한글가맹점", 5000, null, "승인")).getBytes(Charset.forName("MS949")), "m.csv", null);
         send(accountant, "/accounting/statements/" + csv + "/register");
-        assertEquals("한글가맹점", transaction(transactions(csv).getFirst()).get("merchant_name"));
+        assertEquals("한글가맹점", transaction(transactions(csv).get(0)).get("merchant_name"));
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (XSSFWorkbook book = new XSSFWorkbook()) {
@@ -102,7 +102,7 @@ class CardStatementTest extends CardTestSupport {
         }
         long excel = upload(out.toByteArray(), "명세서.xlsx", null);
         send(accountant, "/accounting/statements/" + excel + "/register");
-        assertEquals(12345L, transaction(transactions(excel).getFirst()).get("amount"));
+        assertEquals(12345L, transaction(transactions(excel).get(0)).get("amount"));
     }
 
     @Test
@@ -226,7 +226,7 @@ class CardStatementTest extends CardTestSupport {
     void 영수증이_붙은_명세서는_되돌릴_수_없다() throws Exception {
         long id = upload(HEADER + row(3, "55550001", "가게", 1000, null, "승인"));
         send(accountant, "/accounting/statements/" + id + "/register");
-        attach(staff, transactions(id).getFirst());
+        attach(staff, transactions(id).get(0));
         assertTrue(refused(accountant, "/accounting/statements/" + id + "/undo", "reason", "취소").contains("되돌릴 수 없습니다"));
     }
 

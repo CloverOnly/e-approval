@@ -233,7 +233,7 @@ public class StatementService {
             cancel.setUserId(userOn(cancel));
             return;
         }
-        CardTransaction original = originals.getFirst();
+        CardTransaction original = originals.get(0);
         cancel.setOriginalId(original.getId());
         cancel.setKind(-cancel.getAmount() < original.getAmount() ? TransactionKind.PARTIAL_CANCEL : TransactionKind.CANCEL);
         cancel.setUserId(original.getUserId());

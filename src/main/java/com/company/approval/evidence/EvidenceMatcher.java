@@ -37,9 +37,9 @@ public class EvidenceMatcher {
         List<Evidence> found = evidenceMapper.findExact(transaction.getApprovalNo(), transaction.getAmount(), transaction.getUserId());
         if (found.size() == 1) {
             List<Long> rivals = evidenceMapper.findExactTransactions(transaction.getApprovalNo(), transaction.getAmount(),
-                    found.getFirst().getOwnerId());
+                    found.get(0).getOwnerId());
             if (rivals.equals(List.of(transactionId))) {
-                connect(user, found.getFirst(), transaction, "AUTO");
+                connect(user, found.get(0), transaction, "AUTO");
             }
         }
     }
@@ -52,7 +52,7 @@ public class EvidenceMatcher {
         List<Long> found = evidenceMapper.findExactTransactions(evidence.getApprovalNo(), evidence.getAmount(), evidence.getOwnerId());
         boolean onlyOne = found.size() == 1
                 && evidenceMapper.findExact(evidence.getApprovalNo(), evidence.getAmount(), evidence.getOwnerId()).size() == 1;
-        return onlyOne ? found.getFirst() : null;
+        return onlyOne ? found.get(0) : null;
     }
 
     /** 영수증을 잇고 거래의 상태를 바꾼다. 거래를 고칠 수 있는지는 부르는 쪽에서 먼저 확인한다. */
